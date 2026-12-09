@@ -73,27 +73,27 @@ export function promptSemana(semana: ConfigSemana, o: Objetivos, h: Horas): stri
     tipo: 'semana',
     lunes,
     enCasa: ['pollo', 'patata', 'verdura'],
-    alimentos: [{ id: 'merluza', nombre: 'Merluza en filetes', kcal: 80, p: 17, c: 0, g: 1, grupo: 'proteina', fresco: true }],
+    alimentos: [{ id: 'bacalao', nombre: 'Bacalao en filetes', kcal: 80, p: 17, c: 0, g: 1, grupo: 'proteina', fresco: true }],
     recetas: [
       {
-        id: 'x-merluza-patata',
-        titulo: 'Merluza con patatas',
+        id: 'x-bacalao-patata',
+        titulo: 'Bacalao con patatas',
         sub: 'Airfryer y verdura',
         slots: ['cena', 'comida'],
         familia: 'merluza',
         min: 15,
         dibujo: 'lubina',
         ing: [
-          { a: 'merluza', g: 200, rol: 'prot' },
+          { a: 'bacalao', g: 200, rol: 'prot' },
           { a: 'patata', g: 250, rol: 'hc' },
           { a: 'verdura', g: 200, rol: 'veg' },
           { a: 'yogur', g: 120, rol: 'extra', nota: 'de postre' }
         ],
-        pasos: ['Patatas al micro el tiempo del paquete.', 'Merluza con sal, airfryer 180 ºC 8-10 min.', 'Saltea la verdura.'],
+        pasos: ['Patatas al micro el tiempo del paquete.', 'Bacalao con sal, airfryer 180 ºC 8-10 min.', 'Saltea la verdura.'],
         truco: 'Una frase útil.'
       }
     ],
-    menu: { [lunes]: { desayuno: 'boc-casa', comida: 'taper-mama', merienda: 'batido-platano', cena: 'x-merluza-patata' } },
+    menu: { [lunes]: { desayuno: 'boc-casa', comida: 'taper-mama', merienda: 'batido-platano', cena: 'x-bacalao-patata' } },
     nota: 'Por qué en una o dos frases.'
   };
   return [
@@ -310,7 +310,7 @@ export function leerCodigo(entrada: string, conocidos: { alimentos: Set<string>;
 }
 
 function familiaDe(a: string): string {
-  const m: Record<string, string> = { pollo: 'pollo', 'pollo-asado': 'pollo', pavo: 'pavo', 'pavo-fiambre': 'pavo', cinta: 'cerdo', solomillo: 'cerdo', picada: 'ternera', salmon: 'salmon', lubina: 'lubina', atun: 'atun', jamon: 'jamon', 'lomo-emb': 'lomo-emb', huevo: 'huevo', yogur: 'lacteo', whey: 'lacteo' };
+  const m: Record<string, string> = { pollo: 'pollo', 'pollo-asado': 'pollo', pavo: 'pavo', 'pavo-fiambre': 'pavo', cinta: 'cerdo', solomillo: 'cerdo', picada: 'ternera', salmon: 'salmon', lubina: 'lubina', merluza: 'merluza', gambas: 'marisco', ternera: 'ternera', claras: 'huevo', 'queso-batido': 'lacteo', atun: 'atun', jamon: 'jamon', 'lomo-emb': 'lomo-emb', huevo: 'huevo', yogur: 'lacteo', whey: 'lacteo' };
   return m[a] ?? a;
 }
 

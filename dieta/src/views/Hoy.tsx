@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'preact/hooks';
 import { Anillo, BarraMacro } from '../components/Anillo';
-import { IAviso, IBalon, IBascula, ICheck, ICoche, ICopo, ICompra, IEnviar, IGym, INevera, ISaltar } from '../components/Iconos';
+import { IAviso, IBalon, IBascula, ICambiar, ICheck, ICoche, ICopo, ICompra, IEnviar, IGym, INevera, ISaltar } from '../components/Iconos';
 import { ImagenPlato } from '../components/Imagen';
 import { tareasSemana, type Tarea } from '../lib/compra';
 import { aMin, diaSemana, fechaCorta, DIAS } from '../lib/fechas';
@@ -24,6 +24,9 @@ import { calcularDia, type ComidaDia, type DiaCalculado } from '../lib/plan';
 import { abrir, avisar, borradorChat, fmt, pestana } from '../lib/ui';
 import { cfgDia } from '../lib/generador';
 import { porQue, resumenCantidades } from '../lib/explicar';
+import { alimento } from '../lib/nutricion';
+
+const alimentoCorto = (a: string) => alimento(a).corto ?? alimento(a).nombre;
 import { Finde } from './Finde';
 
 const ICONO_TAREA = { compra: ICompra, congelar: ICopo, descongelar: INevera, pesar: IBascula, medidas: IBascula } as const;
@@ -261,7 +264,21 @@ function TarjetaComida({ d, c, base }: { d: DiaCalculado; c: ComidaDia; base?: n
               </span>
             </>
           )}
+          {!r && (
+            <span
+              class="cambiar-chip"
+              role="button"
+              tabIndex={0}
+              aria-label={`Cambiar ${c.hueco.etiqueta.toLowerCase()}`}
+              onClick={(e) => (e.stopPropagation(), abrir({ t: 'cambiar', fecha: d.fecha, slot }))}
+              onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), e.stopPropagation(), abrir({ t: 'cambiar', fecha: d.fecha, slot }))}
+            >
+              <ICambiar /> Cambiar
+            </span>
+          )}
         </div>
+        {!r && c.cambios && <div class="cambios-hoy">Con {Object.values(c.cambios).map((a) => alimentoCorto(a)).join(' y ')}</div>}
+        {!r && c.recorte && <div class="cambios-hoy recorte">Sin postre y con menos aceite para cuadrar el día</div>}
       </div>
       <span
         class={`check${r?.estado === 'hecho' ? ' on' : r?.estado === 'otro' ? ' otro' : r?.estado === 'saltada' ? ' saltada' : ''}`}
@@ -301,7 +318,8 @@ function Bienvenida() {
     <div class="tarjeta" style="margin-top:12px;box-shadow:inset 0 0 0 2px var(--verde)">
       <div style="font-family:var(--f-titulo);font-weight:800;font-size:18px">Tu semana ya está montada</div>
       <ul style="margin:8px 0 0;padding-left:18px;font-size:14px;color:var(--ink-2)">
-        <li>Toca el círculo de cada comida al acabarla. Si comes otra cosa, abre el plato → "Comí otra cosa" y el resto del día se reajusta.</li>
+        <li>Toca el círculo de cada comida al acabarla.</li>
+        <li>Para cambiar una comida, toca "Cambiar" en su tarjeta: otro plato, otro ingrediente o lo que hayas comido fuera. El resto del día se reajusta solo.</li>
         <li>Escribe en "Cuéntame" lo que cambie: "gym a las 17", "ceno fuera", "peso 71,8".</li>
         <li>Revisa el horario del gym, el táper y lo que tienes en casa.</li>
       </ul>

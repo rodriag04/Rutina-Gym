@@ -9,7 +9,7 @@ export const borradorChat = signal<{ texto: string; enviar: boolean } | null>(nu
 export type HojaAbierta =
   | { t: 'receta'; fecha?: string; slot?: Slot; id: string }
   | { t: 'registrar'; fecha: string; slot: Slot }
-  | { t: 'cambiar'; fecha: string; slot: Slot }
+  | { t: 'cambiar'; fecha: string; slot: Slot; tab?: 'platos' | 'ingredientes' }
   | { t: 'generador'; lunes: string }
   | { t: 'finde' }
   | { t: 'airfryer' }

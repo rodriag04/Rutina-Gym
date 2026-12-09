@@ -11,7 +11,7 @@ import { HORAS, type Horas } from './horario';
 import type { Accion } from './notas';
 import { fijarCorrecciones } from './nutricion';
 import { calcularDia, OBJETIVOS } from './plan';
-import type { Ajuste, Alimento, ConfigDia, ConfigSemana, EstadoRegistro, Macro, Medida, Nota, Objetivos, Receta, Registro, Semana, Slot } from './tipos';
+import type { Ajuste, Alimento, ConfigDia, ConfigSemana, Eleccion, EstadoRegistro, Macro, Medida, Nota, Objetivos, Receta, Registro, Semana, Slot } from './tipos';
 
 export interface Prefs {
   tema: 'auto' | 'claro' | 'oscuro';
@@ -83,17 +83,56 @@ export function diaCalculado(fecha: string) {
   return calcularDia(fecha, cfg, sem.menu[fecha] ?? [], registros.value, objetivos.value, horas.value);
 }
 
-export async function cargar() {
-  await iniciarAlmacen();
-  let lecturaOk = true;
-  for (const [clave, sig] of Object.entries(PERSISTIDO)) {
-    try {
-      const v = await almacen.get(clave);
-      if (v !== undefined) (sig as { value: unknown }).value = v;
-    } catch {
-      lecturaOk = false;
-    }
+/** Dentro de Claude, mientras llegan los datos de la nube se enseña la copia local y no se puede tocar. */
+export const sincronizando = signal(false);
+
+const CLAVE_COPIA = 'comidas-copia-local';
+type Copia = Partial<Record<keyof typeof PERSISTIDO, unknown>>;
+
+function leerCopiaLocal(): Copia | null {
+  try {
+    const t = localStorage.getItem(CLAVE_COPIA);
+    return t ? (JSON.parse(t) as Copia) : null;
+  } catch {
+    return null;
   }
+}
+let guardarCopiaT: ReturnType<typeof setTimeout> | undefined;
+function guardarCopiaLocal() {
+  clearTimeout(guardarCopiaT);
+  guardarCopiaT = setTimeout(() => {
+    try {
+      const o: Copia = {};
+      for (const [k, sig] of Object.entries(PERSISTIDO)) o[k as keyof typeof PERSISTIDO] = (sig as { value: unknown }).value;
+      localStorage.setItem(CLAVE_COPIA, JSON.stringify(o));
+    } catch {
+      /* sin espacio o almacenamiento bloqueado: no pasa nada, la nube manda */
+    }
+  }, 800);
+}
+
+/** Valores de fábrica, para cuando la nube no tiene una clave. */
+const INICIAL = Object.fromEntries(Object.entries(PERSISTIDO).map(([k, sig]) => [k, (sig as { value: unknown }).value]));
+
+export async function cargar() {
+  // Dentro de Claude cada lectura va por la red: se pinta ya con la última copia local
+  // y se sincroniza detrás (todas las lecturas a la vez, no una tras otra).
+  const copia = __CLAUDE__ ? leerCopiaLocal() : null;
+  if (copia) {
+    for (const [clave, sig] of Object.entries(PERSISTIDO)) if (copia[clave as keyof Copia] !== undefined) (sig as { value: unknown }).value = copia[clave as keyof Copia];
+    fijarCorrecciones(correcciones.value);
+    registrarExtras();
+    sincronizando.value = true;
+    cargado.value = true;
+  }
+  await iniciarAlmacen();
+  const claves = Object.keys(PERSISTIDO) as (keyof typeof PERSISTIDO)[];
+  const leidos = await Promise.allSettled(claves.map((k) => almacen.get(k)));
+  const lecturaOk = leidos.every((r) => r.status === 'fulfilled');
+  leidos.forEach((r, i) => {
+    const sig = PERSISTIDO[claves[i]] as { value: unknown };
+    if (r.status === 'fulfilled') sig.value = r.value !== undefined ? r.value : INICIAL[claves[i]];
+  });
   if (!lecturaOk) sinNube.value = 'No se pudo leer tus datos de Claude. Lo que cambies ahora no se guardará: cierra y vuelve a abrir la app.';
   fijarCorrecciones(correcciones.value);
   registrarExtras();
@@ -107,11 +146,14 @@ export async function cargar() {
         return;
       }
       if (lecturaOk) void almacen.set(clave, v);
+      if (__CLAUDE__ && lecturaOk) guardarCopiaLocal();
     });
   }
   migrarRecetas();
   // Primera vez (o semana nueva sin plan): genera la de esta semana con lo habitual.
   asegurarSemana(lunesDe(hoy.value));
+  if (__CLAUDE__ && lecturaOk) guardarCopiaLocal();
+  sincronizando.value = false;
   cargado.value = true;
   effect(() => fijarCorrecciones(correcciones.value));
   if (!almacen.nube) void pedirPersistencia();
@@ -183,12 +225,28 @@ const limpiarDia = (d: ConfigDia): ConfigDia => {
 };
 
 export function cambiarPlato(fecha: string, slot: Slot, receta: string) {
+  fijarEleccion(fecha, slot, { slot, receta });
+}
+
+/** Elección actual de un hueco (plato e intercambios). */
+export const eleccionDe = (fecha: string, slot: Slot) => semanaDe(fecha)?.menu[fecha]?.find((e) => e.slot === slot);
+
+/** Pone (o quita) la elección de un hueco tal cual: sirve para cambiar y para deshacer. */
+export function fijarEleccion(fecha: string, slot: Slot, e: Eleccion | undefined) {
   const sem = semanaDe(fecha);
   if (!sem) return;
-  const menu = { ...sem.menu };
-  const el = (menu[fecha] ?? []).filter((e) => e.slot !== slot);
-  menu[fecha] = [...el, { slot, receta }];
-  guardarSemana({ ...sem, menu });
+  const el = (sem.menu[fecha] ?? []).filter((x) => x.slot !== slot);
+  guardarSemana({ ...sem, menu: { ...sem.menu, [fecha]: e ? [...el, e] : el } });
+}
+
+/** Intercambio de un ingrediente del plato de ese día (de = el del plato original). null lo deshace. */
+export function cambiarIngrediente(fecha: string, slot: Slot, de: string, a: string | null) {
+  const e = eleccionDe(fecha, slot);
+  if (!e) return;
+  const cambios = { ...(e.cambios ?? {}) };
+  if (a && a !== de) cambios[de] = a;
+  else delete cambios[de];
+  fijarEleccion(fecha, slot, { slot, receta: e.receta, ...(Object.keys(cambios).length ? { cambios } : {}) });
 }
 
 export function registrar(fecha: string, slot: Slot, estado: EstadoRegistro, macro: Macro, extra: { texto?: string; foto?: string } = {}) {

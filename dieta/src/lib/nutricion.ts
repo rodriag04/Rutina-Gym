@@ -39,7 +39,7 @@ export const macroPorciones = (ps: Porcion[]) => sumar(...ps.map((p) => macroDe(
 /** Paso de redondeo al escalar. */
 export function paso(id: string): number {
   const a = alimento(id);
-  if (a.unidad && ['huevo', 'atun', 'pita', 'tortilla', 'platano', 'whey'].includes(id)) return a.unidad.g;
+  if (a.unidad && ['huevo', 'atun', 'pita', 'tortilla', 'platano', 'whey', 'tortitas'].includes(id)) return a.unidad.g;
   if (id === 'patata' || id === 'gnocchi') return 25;
   if (id === 'nueces') return 5;
   if (id === 'arroz') return 5;
@@ -84,7 +84,7 @@ export function textoCantidad(p: Porcion): string {
   if (a.unidad) {
     const n = p.g / a.unidad.g;
     const entero = Math.abs(n - Math.round(n)) < 0.05;
-    if (entero && ['huevo', 'atun', 'pita', 'tortilla', 'platano', 'yogur', 'whey', 'chocolate'].includes(p.a)) {
+    if (entero && ['huevo', 'atun', 'pita', 'tortilla', 'platano', 'yogur', 'whey', 'chocolate', 'tortitas', 'manzana'].includes(p.a)) {
       const k = Math.round(n);
       return `${k} ${k === 1 ? a.unidad.nombre : a.unidad.plural}`;
     }

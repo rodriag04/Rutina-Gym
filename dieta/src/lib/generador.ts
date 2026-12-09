@@ -53,7 +53,7 @@ interface Contexto {
   diasCottage: number[];
 }
 
-const PESCADO = new Set(['salmon', 'lubina']);
+const PESCADO = new Set(['salmon', 'lubina', 'merluza', 'marisco']);
 const usaCottage = (r: Receta) => r.ing.some((i) => i.a === 'cottage');
 const usaPicada = (r: Receta) => r.ing.some((i) => i.a === 'picada');
 const hcPrincipal = (r: Receta) => r.ing.filter((i) => i.rol === 'hc').reduce((t, i) => t + i.g, 0);

@@ -1,6 +1,7 @@
 import { RECETA } from '../data/recetas';
 import { horario, type Evento, type Horas, HORAS, type Hueco } from './horario';
 import { aMin } from './fechas';
+import { aplicarCambios } from './intercambios';
 import { CERO, cantidades, macroPorciones, sumar, type Porcion } from './nutricion';
 import type { ConfigDia, Eleccion, Macro, Objetivos, Receta, Registro } from './tipos';
 
@@ -27,6 +28,10 @@ export interface ComidaDia {
   registro?: Registro;
   /** Planificada pero cambiada para cuadrar el día tras un registro. */
   ajustada?: boolean;
+  /** Día pasado de kcal: esta comida va sin postre y con menos aceite y hidratos. */
+  recorte?: boolean;
+  /** Intercambios de ingredientes de hoy (original → nuevo). */
+  cambios?: Record<string, string>;
 }
 
 export interface DiaCalculado {
@@ -58,6 +63,26 @@ interface Item {
 }
 
 const factorHc = (fh: number, it: { pesoHc: number; topeHc?: number }) => Math.min(fh * it.pesoHc, it.topeHc ?? 9);
+
+/**
+ * Versión "recortada" de un plato para cuando el día va pasado de kcal (como lo haría un dietista):
+ * fuera el postre, la mitad de la grasa añadida y los hidratos pueden bajar de su mínimo.
+ * La proteína no se toca: es lo que protege el músculo en déficit.
+ */
+export function recortada(r: Receta): Receta {
+  return {
+    ...r,
+    ing: r.ing.flatMap((i) => {
+      if (i.rol === 'extra' && /postre/.test(i.nota ?? '')) return [];
+      if (i.rol === 'grasa') {
+        const minimo = i.a === 'aceite' ? 3 : 0;
+        return [{ ...i, g: Math.max(minimo, i.g / 2), descanso: i.descanso !== undefined ? Math.max(minimo, i.descanso / 2) : undefined }];
+      }
+      if (i.rol === 'hc' && i.min !== undefined) return [{ ...i, min: i.min * 0.6 }];
+      return [i];
+    })
+  };
+}
 
 function totalItems(items: Item[], fp: number, fh: number, descanso: boolean, redondear: boolean): Macro {
   return sumar(
@@ -131,7 +156,7 @@ export function calcularDia(
   for (const h of huecos) {
     const r = reg.get(h.slot);
     const eleccion = menu.find((e) => e.slot === h.slot);
-    const receta = eleccion ? RECETA[eleccion.receta] : undefined;
+    const receta = eleccion && RECETA[eleccion.receta] ? aplicarCambios(RECETA[eleccion.receta], eleccion.cambios) : undefined;
     if (r) {
       comido = sumar(comido, r.macro);
       comidas.push({ hueco: h, receta, porciones: [], macro: r.macro, registro: r });
@@ -141,7 +166,7 @@ export function calcularDia(
       comidas.push({ hueco: h, porciones: [], macro: m });
     } else if (receta) {
       pendientes.push({ hueco: h, receta });
-      comidas.push({ hueco: h, receta, porciones: [], macro: { ...CERO } });
+      comidas.push({ hueco: h, receta, porciones: [], macro: { ...CERO }, cambios: eleccion?.cambios && Object.keys(eleccion.cambios).length ? eleccion.cambios : undefined });
     }
   }
 
@@ -153,16 +178,34 @@ export function calcularDia(
   }
 
   const meta = { kcal: objetivo.kcal - comido.kcal - fijo.kcal, p: objetivo.p - comido.p - fijo.p };
-  const items: Item[] = pendientes.map((x) => ({ receta: x.receta, pesoHc: x.hueco.pesoHc, topeHc: x.hueco.topeHc }));
-  const escala = items.length ? cuadrar(items, meta, descanso) : { fp: 1, fh: 1 };
+  let items: Item[] = pendientes.map((x) => ({ receta: x.receta, pesoHc: x.hueco.pesoHc, topeHc: x.hueco.topeHc }));
+  let escala = items.length ? cuadrar(items, meta, descanso) : { fp: 1, fh: 1 };
+  // Si ni bajando los hidratos se llega, segundo paso: platos recortados (sin postre, menos aceite).
+  let recorte = false;
+  if (items.length) {
+    const exceso = totalItems(items, escala.fp, escala.fh, descanso, false).kcal - meta.kcal;
+    if (exceso > 100) {
+      const items2 = items.map((it) => ({ ...it, receta: recortada(it.receta) }));
+      const escala2 = cuadrar(items2, meta, descanso);
+      const exceso2 = totalItems(items2, escala2.fp, escala2.fh, descanso, false).kcal - meta.kcal;
+      if (Math.abs(exceso2) < Math.abs(exceso)) {
+        items = items2;
+        escala = escala2;
+        recorte = true;
+      }
+    }
+  }
   const huboRegistro = reg.size > 0;
 
   let pendiente = { ...CERO };
+  let k = 0;
   for (const c of comidas) {
     if (c.registro || !c.receta || c.hueco.libre) continue;
-    c.porciones = cantidades(c.receta, { fp: escala.fp, fh: factorHc(escala.fh, c.hueco) }, descanso);
+    const base = items[k++].receta;
+    c.porciones = cantidades(base, { fp: escala.fp, fh: factorHc(escala.fh, c.hueco) }, descanso);
     c.macro = macroPorciones(c.porciones);
-    c.ajustada = huboRegistro;
+    c.ajustada = huboRegistro || recorte;
+    c.recorte = recorte || undefined;
     pendiente = sumar(pendiente, c.macro);
   }
 

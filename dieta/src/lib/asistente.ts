@@ -9,8 +9,10 @@ import {
   aplicarCodigo,
   aplicarObjetivos,
   borrarRegistro,
+  cambiarIngrediente,
   cambiarPlato,
   diaCalculado,
+  eleccionDe,
   guardarMedida,
   hoy,
   objetivos,
@@ -25,6 +27,8 @@ import {
 } from './estado';
 import { resumenCantidades } from './explicar';
 import { nombreSlot } from './horario';
+import { COCCION, GRUPOS, opcionesIngrediente } from './intercambios';
+import { alimento } from './nutricion';
 import type { Objetivos, Slot } from './tipos';
 
 // El dietista dentro de la app: Claude con el estado de la app en el mensaje y
@@ -72,6 +76,10 @@ export function instrucciones(): string {
     '- Si cuenta algo que cambia el plan (hora del gym, partido, cena o comida fuera, desayuno en casa, se va a Cabra, peso o cintura) o lo pide, aplícalo con las herramientas y luego dilo en una frase. Las cantidades las recalcula la app sola.',
     '- Si dice lo que ha comido o manda la foto de un plato que se ha comido, estima kcal y macros de la ración que se ve y apúntalo con apuntar_comida en la comida que toque. Si solo pregunta, contesta sin apuntar.',
     '- Si manda la foto de su compra, nevera o despensa y pide la semana, monta la semana con montar_semana usando lo que se ve.',
+    '- Si quiere cambiar un ingrediente de un plato ("pollo por pavo", "arroz por patata"), usa cambiar_ingrediente: se cambia con los mismos gramos de proteína o de hidratos y el día se recalcula. Grupos que se pueden intercambiar: ' +
+      GRUPOS.map((g) => `${g.nombre.toLowerCase()} (${g.miembros.join(', ')})`).join('; ') +
+      '.',
+    '- Si el día se pasa de kcal, la app quita el postre y la mitad del aceite antes que tocar la proteína: no lo compenses tú.',
     '- Para preguntas, responde sin herramientas. Para ver las cantidades de un día, usa ver_dia.',
     '- Usa solo ids de recetas y alimentos de las listas. No inventes datos que no estén aquí.',
     '',
@@ -261,6 +269,42 @@ export function herramientas(cambios: string[], alCambiar: () => void): Herramie
       }
     },
     {
+      name: 'cambiar_ingrediente',
+      description: 'Cambia un ingrediente del plato de una comida por otro del mismo grupo (proteína por proteína, hidrato por hidrato), con los mismos gramos de proteína o hidratos. a="original" lo deshace.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          fecha: { type: 'string', description: 'YYYY-MM-DD; por defecto hoy' },
+          comida: { type: 'string', enum: SLOTS },
+          de: { type: 'string', description: 'id del alimento del plato (el original o el que lleva ahora)' },
+          a: { type: 'string', description: 'id del alimento nuevo, o "original"' }
+        },
+        required: ['comida', 'de', 'a']
+      },
+      execute(i) {
+        const f = fechaDe(i.fecha);
+        tieneDia(f);
+        const slot = slotDe(i.comida);
+        const e = eleccionDe(f, slot);
+        const base = e ? RECETA[e.receta] : undefined;
+        if (!e || !base) throw new Error('Esa comida no tiene plato ese día.');
+        const de = String(i.de);
+        // "de" puede ser el original o el que lleva ahora por un cambio anterior.
+        const ing = base.ing.find((x) => x.a === de || e.cambios?.[x.a] === de);
+        if (!ing) throw new Error(`"${base.titulo}" no lleva ${de}.`);
+        const a = String(i.a);
+        if (a === 'original') {
+          cambiarIngrediente(f, slot, ing.a, null);
+          return hecho(`${nombreSlot(slot)} ${cuando(f)}: vuelve a ${alimento(ing.a).corto ?? alimento(ing.a).nombre}`);
+        }
+        const posibles = opcionesIngrediente(ing);
+        if (a !== ing.a && !posibles.includes(a)) throw new Error(`No se puede cambiar ${ing.a} por ${a}. Opciones: ${posibles.join(', ') || 'ninguna'}.`);
+        cambiarIngrediente(f, slot, ing.a, a === ing.a ? null : a);
+        const n = alimento(a);
+        return hecho(`${nombreSlot(slot)} ${cuando(f)}: ${alimento(ing.a).corto ?? ing.a} → ${n.corto ?? n.nombre}${COCCION[a] ? ` (${COCCION[a]})` : ''}`);
+      }
+    },
+    {
       name: 'ver_dia',
       description: 'Devuelve el plan de un día con horas, platos, gramos de lo principal, kcal y proteína, y lo ya apuntado.',
       inputSchema: { type: 'object', properties: { fecha: { type: 'string' } } },
@@ -341,7 +385,7 @@ export async function estimarFoto(sample: Sample, imagen: Blob, slot: Slot, sign
   return { texto: String(r.texto ?? 'Plato de la foto').slice(0, 80), kcal, p: n(r.p) || 0, c: n(r.c) || 0, g: n(r.g) || 0 };
 }
 
-export const SUGERENCIAS = ['He ido al gym a las 17:30', 'Hoy ceno fuera', '¿Cómo voy esta semana?', 'Cámbiame la cena de hoy por algo más ligero', 'Peso 71,8'];
+export const SUGERENCIAS = ['He ido al gym a las 17:30', 'Hoy ceno fuera', 'Cámbiame el pollo de la comida por pavo', 'Cámbiame la cena de hoy por algo más ligero', '¿Cómo voy esta semana?', 'Peso 71,8'];
 
 export const lunesActual = () => lunesDe(hoy.value);
 export const proximo = () => sumarDias(lunesDe(hoy.value), 7);

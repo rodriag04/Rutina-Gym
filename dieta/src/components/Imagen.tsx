@@ -2,7 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { RECETA } from '../data/recetas';
 import { almacen } from '../lib/almacen';
 import { fotosReceta } from '../lib/estado';
-import { Ilustracion } from './Plato';
+import { urlIlustracion } from './Plato';
 
 const cache = new Map<string, string>();
 
@@ -30,6 +30,6 @@ export function ImagenPlato({ receta, foto, alt }: { receta?: string; foto?: str
   const url = useFoto(propia);
   if (url) return <img src={url} alt={alt ?? ''} style="width:100%;height:100%;object-fit:cover;display:block" />;
   const r = receta ? RECETA[receta] : undefined;
-  if (!r) return <Ilustracion dibujo="-" fondo="#E8E4D8" titulo={alt} />;
-  return <Ilustracion dibujo={r.dibujo} fondo={r.fondo} titulo={alt ?? r.titulo} />;
+  const src = r ? urlIlustracion(r.dibujo, r.fondo) : urlIlustracion('-', '#E8E4D8');
+  return <img src={src} alt={alt ?? r?.titulo ?? ''} decoding="async" draggable={false} style="width:100%;height:100%;object-fit:cover;display:block" />;
 }

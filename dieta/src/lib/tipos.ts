@@ -57,6 +57,8 @@ export type Familia =
   | 'ternera'
   | 'salmon'
   | 'lubina'
+  | 'merluza'
+  | 'marisco'
   | 'atun'
   | 'jamon'
   | 'lomo-emb'
@@ -128,6 +130,8 @@ export interface ConfigSemana {
 export interface Eleccion {
   slot: Slot;
   receta: string;
+  /** Intercambios de ingredientes para ese día (original → nuevo), con los mismos gramos de proteína o hidratos. */
+  cambios?: Record<string, string>;
 }
 
 export interface Semana {

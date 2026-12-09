@@ -81,8 +81,7 @@ function notasIniciales(): Record<string, string> {
 
 export async function iniciar() {
   pedirPersistencia();
-  let lista = await db.sesiones();
-  const meta = await db.get<{ importado?: string }>('meta');
+  let [lista, meta] = await Promise.all([db.sesiones(), db.get<{ importado?: string }>('meta')]);
   if (!meta?.importado) {
     // Primer arranque: importa el historial completo y lo verifica.
     const existentes = new Set(lista.map((s) => s.id));
@@ -98,12 +97,21 @@ export async function iniciar() {
   }
 
   sesiones.value = lista;
-  ajustes.value = { ...AJUSTES_POR_DEFECTO, ...((await db.get<Ajustes>('ajustes')) ?? {}) };
-  diario.value = (await db.get<EntradaDiario[]>('diario')) ?? [];
-  medidas.value = (await db.get<Medida[]>('medidas')) ?? PERFIL.medidasIniciales;
-  notasEjercicio.value = (await db.get<Record<string, string>>('notasEjercicio')) ?? notasIniciales();
-  borrador.value = (await db.get<Borrador>('borrador')) ?? null;
-  if (db.nube) chat.value = (await db.get<MensajeChat[]>('chat')) ?? [];
+  // Todas a la vez: dentro de Claude cada lectura va por la red.
+  const [aj, di, me, no, bo, ch] = await Promise.all([
+    db.get<Ajustes>('ajustes'),
+    db.get<EntradaDiario[]>('diario'),
+    db.get<Medida[]>('medidas'),
+    db.get<Record<string, string>>('notasEjercicio'),
+    db.get<Borrador>('borrador'),
+    db.nube ? db.get<MensajeChat[]>('chat') : Promise.resolve(undefined)
+  ]);
+  ajustes.value = { ...AJUSTES_POR_DEFECTO, ...(aj ?? {}) };
+  diario.value = di ?? [];
+  medidas.value = me ?? PERFIL.medidasIniciales;
+  notasEjercicio.value = no ?? notasIniciales();
+  borrador.value = bo ?? null;
+  if (db.nube) chat.value = ch ?? [];
   cargado.value = true;
 }
 

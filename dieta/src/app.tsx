@@ -1,7 +1,7 @@
 import { useEffect } from 'preact/hooks';
 import { IChat, ICompra, IHoy, IMas, IProgreso, ISemana, type Icono } from './components/Iconos';
 import { Chat } from './views/Chat';
-import { cargado, prefs, sinNube } from './lib/estado';
+import { cargado, prefs, sincronizando, sinNube } from './lib/estado';
 import { hojas, pestana, toast, type Pestana } from './lib/ui';
 import { Cambiar } from './views/Cambiar';
 import { ConClaude } from './views/ConClaude';
@@ -39,6 +39,11 @@ export function App({ actualizar }: { actualizar?: () => void }) {
   const P = pestana.value;
   return (
     <>
+      {sincronizando.value && (
+        <div class="sincro" aria-live="polite">
+          <span>Sincronizando con Claude…</span>
+        </div>
+      )}
       <main class={`app${P === 'chat' ? ' con-chat' : ''}`}>
         {sinNube.value && <div class="aviso" style="margin:0 0 10px">{sinNube.value}</div>}
         {actualizar && (
@@ -70,7 +75,7 @@ export function App({ actualizar }: { actualizar?: () => void }) {
           case 'registrar':
             return <Registrar fecha={h.fecha} slot={h.slot} />;
           case 'cambiar':
-            return <Cambiar fecha={h.fecha} slot={h.slot} />;
+            return <Cambiar fecha={h.fecha} slot={h.slot} tab={h.tab} />;
           case 'generador':
             return <Generador lunes={h.lunes} />;
           case 'finde':

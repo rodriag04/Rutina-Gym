@@ -6,13 +6,16 @@ import { comprimir } from '../lib/db';
 import { almacen } from '../lib/almacen';
 import { diaCalculado, fotosReceta, registrar, borrarRegistro } from '../lib/estado';
 import { alimento, cantidades, macroPorciones, textoCantidad, type Porcion } from '../lib/nutricion';
+import { opcionesIngrediente, textoCambios } from '../lib/intercambios';
 import { abrir, avisar, cerrar, fmt } from '../lib/ui';
 import type { Slot } from '../lib/tipos';
 
 export function Receta({ id, fecha, slot }: { id: string; fecha?: string; slot?: Slot }) {
-  const r = RECETA[id];
   const d = fecha ? diaCalculado(fecha) : null;
   const c = d?.comidas.find((x) => x.hueco.slot === slot && x.receta?.id === id);
+  const r = c?.receta ?? RECETA[id];
+  const cambios = textoCambios(RECETA[id], c?.cambios);
+  const cambiable = new Set(RECETA[id].ing.filter((i) => opcionesIngrediente(i).length).map((i) => c?.cambios?.[i.a] ?? i.a));
   const porciones: Porcion[] = c && c.porciones.length ? c.porciones : cantidades(r, { fp: 1, fh: 1 }, false);
   const m = macroPorciones(porciones);
   const fresco = porciones.some((p) => alimento(p.a).fresco);
@@ -50,6 +53,7 @@ export function Receta({ id, fecha, slot }: { id: string; fecha?: string; slot?:
         )}
         {(r.etiquetas ?? []).includes('despensa') && <span class="chip verde">De despensa</span>}
         {c?.ajustada && c.registro === undefined && <span class="chip aviso">Ajustada a lo que llevas hoy</span>}
+        {c?.recorte && c.registro === undefined && <span class="chip aviso">Sin postre y menos aceite: cuadra el día</span>}
       </div>
 
       <div class="cifras">
@@ -76,7 +80,7 @@ export function Receta({ id, fecha, slot }: { id: string; fecha?: string; slot?:
           {!c.registro && (
             <>
               <button class="btn" onClick={() => abrir({ t: 'cambiar', fecha, slot })}>
-                <ICambiar /> Cambiar plato
+                <ICambiar /> Cambiar
               </button>
               <button class="btn" onClick={() => (registrar(fecha, slot, 'saltada', { kcal: 0, p: 0, c: 0, g: 0 }), cerrar(), avisar(['Saltada: el resto del día se reajusta.'], () => borrarRegistro(fecha, slot)))}>
                 <ISaltar /> Me la salto
@@ -102,6 +106,11 @@ export function Receta({ id, fecha, slot }: { id: string; fecha?: string; slot?:
                 </span>
                 <span class="cant">
                   {textoCantidad(p)}
+                  {c && fecha && slot && !c.registro && cambiable.has(p.a) && (
+                    <button class="chip" style="margin-left:8px;padding:2px 8px;font-size:12px" onClick={() => abrir({ t: 'cambiar', fecha, slot, tab: 'ingredientes' })} aria-label={`Cambiar ${alimento(p.a).nombre}`}>
+                      <ICambiar />
+                    </button>
+                  )}
                   {p.a === 'verdura' && id !== 'verduras' && (
                     <button class="chip" style="margin-left:8px;padding:2px 8px;font-size:12px" onClick={() => abrir({ t: 'receta', id: 'verduras' })}>
                       Cómo
@@ -126,6 +135,13 @@ export function Receta({ id, fecha, slot }: { id: string; fecha?: string; slot?:
       <div class="seccion">
         <h2>Preparación</h2>
       </div>
+      {cambios.length > 0 && (
+        <div class="aviso verde" style="margin-bottom:10px">
+          <span>
+            <b>Hoy con cambios.</b> {cambios.join('. ')}. Sigue los mismos pasos con el ingrediente nuevo.
+          </span>
+        </div>
+      )}
       <ol class="pasos">
         {r.pasos.map((p) => (
           <li>{p}</li>

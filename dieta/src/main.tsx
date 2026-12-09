@@ -3,6 +3,8 @@ import { signal } from '@preact/signals';
 import { registerSW } from 'virtual:pwa-register';
 import { App } from './app';
 import { cargar } from './lib/estado';
+import { prepararIlustraciones } from './components/Plato';
+import { RECETAS } from './data/recetas';
 import './styles/fuentes.css';
 import './styles/app.css';
 
@@ -18,4 +20,4 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
 
 const Raiz = () => <App actualizar={actualizar.value} />;
 render(<Raiz />, document.getElementById('app')!);
-void cargar();
+void cargar().then(() => prepararIlustraciones(RECETAS));

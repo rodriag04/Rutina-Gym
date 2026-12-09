@@ -1667,3 +1667,232 @@ h3 {
 .nav-in.seis {
   grid-template-columns: repeat(6, 1fr);
 }
+
+/* ───────── Cambiar comida ───────── */
+.cambiar-ahora {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  border-radius: var(--r-s);
+  background: var(--surface-2);
+}
+.cambiar-ahora b {
+  font-family: var(--f-titulo);
+  font-weight: 800;
+  font-size: 17px;
+}
+.cambiar-ahora .num {
+  font-size: 13px;
+}
+.segmentado button:disabled {
+  opacity: 0.4;
+}
+.segmentado button svg {
+  width: 15px;
+  height: 15px;
+  vertical-align: -2px;
+}
+.campo.buscar {
+  margin-top: 12px;
+}
+.filtros {
+  display: flex;
+  gap: 6px;
+  margin: 10px -16px 0;
+  padding: 2px 16px 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.filtros::-webkit-scrollbar {
+  display: none;
+}
+.filtros.envolver {
+  flex-wrap: wrap;
+  margin: 10px 0 0;
+  padding: 0;
+  overflow: visible;
+}
+.filtros .chip {
+  flex: none;
+  font-size: 13.5px;
+  font-weight: 600;
+  padding: 7px 12px;
+}
+.chip.on {
+  background: var(--ink);
+  color: var(--bg);
+}
+.nota-cambiar {
+  margin: 10px 2px 8px;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+.opciones {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 8px;
+}
+.opcion {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  padding: 10px;
+  border-radius: var(--r-s);
+  background: var(--surface);
+  box-shadow: var(--sombra);
+  text-align: left;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 96px;
+}
+.opcion:active {
+  transform: scale(0.985);
+}
+.opcion.destacada {
+  box-shadow: inset 0 0 0 2px var(--verde), var(--sombra);
+}
+.opcion .miniatura {
+  width: 64px;
+  height: 64px;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.opcion-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.opcion-texto b {
+  font-weight: 800;
+  line-height: 1.2;
+}
+.opcion-reco {
+  align-self: flex-start;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--verde);
+}
+.opcion-cant {
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+.marcas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.marcas i {
+  font-style: normal;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--ink-2);
+}
+.marcas i.bien {
+  background: var(--verde-suave);
+  color: var(--verde);
+}
+.marcas i.aviso {
+  background: var(--aviso-bg);
+  color: var(--aviso);
+}
+.opcion-resto {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.opcion-k {
+  display: grid;
+  justify-items: end;
+  font-size: 12px;
+  color: var(--ink-3);
+  line-height: 1.15;
+}
+.opcion-k b {
+  font-size: 16px;
+  color: var(--ink);
+}
+.opcion-k b.p {
+  font-size: 13px;
+  color: var(--prot);
+  margin-top: 4px;
+}
+.ingredientes-cambio {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+.ingrediente-cambio b .num {
+  font-weight: 700;
+}
+.mas-grasa {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--aviso);
+}
+.cambiar-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.cambiar-chip svg {
+  width: 13px;
+  height: 13px;
+}
+.cambiar-chip:active {
+  background: var(--surface-3);
+}
+.cambios-hoy {
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--verde);
+}
+.cambios-hoy.recorte {
+  color: var(--aviso);
+}
+.comida .datos {
+  align-items: center;
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+.comida .datos > span:not(.cambiar-chip) {
+  white-space: nowrap;
+}
+
+/* Copia local a la vista mientras llega la nube: no se puede tocar hasta que sincroniza. */
+.sincro {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+}
+.sincro span {
+  position: absolute;
+  top: calc(var(--safe-t) + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 12.5px;
+  font-weight: 700;
+  box-shadow: var(--sombra);
+}

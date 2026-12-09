@@ -900,6 +900,471 @@ export const RECETAS: Receta[] = [
     pasos: ['Tuesta el pan y pon el pavo encima (un poco de tomate triturado si quieres).', 'El yogur con las nueces troceadas por encima.'],
     dibujo: 'tostada-yogur',
     fondo: '#F1DDC0'
+  },
+  // ───────────── Nuevas (9 dic): más opciones rápidas y con 30-60 g de proteína ─────────────
+  // Desayunos en casa / meriendas
+  {
+    id: 'porridge',
+    titulo: 'Porridge de avena y proteína',
+    sub: 'Avena, leche y un cacito de whey',
+    slots: ['desayuno', 'merienda'],
+    familia: 'lacteo',
+    min: 5,
+    etiquetas: ['casa'],
+    ing: [
+      { a: 'avena', g: 60, rol: 'hc', min: 40, max: 90 },
+      { a: 'leche', g: 250, nota: '250 ml' },
+      { a: 'whey', g: 30, rol: 'prot', min: 30, max: 45, nota: '1 cacito, al final' },
+      { a: 'platano', g: 60, nota: 'medio, en rodajas' }
+    ],
+    pasos: [
+      'Pon la avena con la leche en un bol grande y dale 2 minutos de micro (vigila que no se salga).',
+      'Remueve, deja templar 1 minuto y añade la proteína: si la echas hirviendo hace grumos.',
+      'Plátano en rodajas y canela por encima.'
+    ],
+    truco: 'Versión de nevera: la noche antes, avena, leche y proteína en un táper. Por la mañana está listo y frío.',
+    dibujo: 'yogur-bowl',
+    fondo: '#EADBC2'
+  },
+  {
+    id: 'tortitas-avena',
+    titulo: 'Tortitas de avena y claras',
+    sub: 'Con yogur y arándanos por encima',
+    slots: ['desayuno', 'merienda'],
+    familia: 'huevo',
+    min: 12,
+    etiquetas: ['casa'],
+    ing: [
+      { a: 'claras', g: 200, rol: 'prot', min: 150, max: 300, nota: 'unos 200 ml' },
+      { a: 'avena', g: 50, rol: 'hc', min: 40, max: 80 },
+      { a: 'huevo', g: 60, nota: '1 huevo' },
+      { a: 'yogur', g: 120, nota: 'por encima' },
+      { a: 'arandanos', g: 60 },
+      ACEITE(3)
+    ],
+    pasos: [
+      'Tritura la avena con las claras y el huevo (batidora, o tenedor y 5 minutos de reposo).',
+      'Sartén antiadherente a fuego medio con unas gotas de aceite. Echa un cucharón; cuando salgan burbujas (1-2 minutos), dale la vuelta y 1 minuto más.',
+      'Salen 4 o 5 tortitas. Encima, el yogur y los arándanos.'
+    ],
+    truco: 'Haz el doble y guarda la mitad: aguantan 3 días en la nevera y se calientan en 30 segundos de micro.',
+    dibujo: 'tostada-yogur',
+    fondo: '#F2DFB8'
+  },
+  {
+    id: 'bol-queso-batido',
+    titulo: 'Bol de queso batido con avena',
+    sub: 'Queso batido 0 %, avena, arándanos y nueces',
+    slots: ['desayuno', 'merienda'],
+    familia: 'lacteo',
+    min: 3,
+    etiquetas: ['casa', 'nevera'],
+    ing: [
+      { a: 'queso-batido', g: 300, rol: 'prot', min: 250, max: 400 },
+      { a: 'avena', g: 40, rol: 'hc', min: 30, max: 70, nota: 'en crudo' },
+      { a: 'arandanos', g: 80 },
+      { a: 'nueces', g: 15, rol: 'grasa', descanso: 25 }
+    ],
+    pasos: [
+      'Echa el queso batido en un bol.',
+      'Por encima, la avena en crudo, los arándanos (sácalos del congelador la noche antes) y las nueces troceadas.',
+      'Canela al gusto.'
+    ],
+    truco: 'Es más espeso que el yogur: queda como un bol de cafetería y sacia mucho.',
+    dibujo: 'yogur-bowl',
+    fondo: '#DCE6F0'
+  },
+  // Desayunos de bocadillo (para llevar a clase)
+  {
+    id: 'boc-atun',
+    titulo: 'Bocadillo de atún con tomate',
+    sub: 'Pan integral, atún y tomate',
+    slots: ['desayuno'],
+    familia: 'atun',
+    min: 4,
+    etiquetas: ['bocadillo', 'despensa'],
+    ing: [
+      { a: 'pan', g: 80, rol: 'hc', min: 70, max: 100 },
+      { a: 'atun', g: 112, rol: 'prot', min: 112, max: 168, nota: '2 latas escurridas' },
+      { a: 'tomate', g: 60, nota: 'en rodajas finas' }
+    ],
+    pasos: [
+      'Escurre bien las latas de atún.',
+      'Abre el pan, pon el tomate en rodajas finas y reparte el atún.',
+      'Envuélvelo en papel de aluminio. Mejor por la mañana: si pasa la noche, el tomate humedece el pan.'
+    ],
+    truco: 'Atún al natural, no en aceite: la lata en aceite tiene el doble de kcal.',
+    dibujo: 'bocadillo-pollo',
+    fondo: '#E6D5B8'
+  },
+  {
+    id: 'wrap-pollo',
+    titulo: 'Wrap de pollo asado',
+    sub: 'Tortilla integral, pollo y queso batido',
+    slots: ['desayuno'],
+    familia: 'pollo',
+    min: 3,
+    etiquetas: ['bocadillo'],
+    ing: [
+      { a: 'tortilla', g: 72, rol: 'hc', min: 72, max: 108, nota: '2 tortillas' },
+      { a: 'pollo-asado', g: 120, rol: 'prot', min: 90, max: 160 },
+      { a: 'queso-batido', g: 40, nota: 'como salsa' }
+    ],
+    pasos: ['Unta las tortillas con el queso batido y una pizca de orégano.', 'Reparte el pollo y enróllalas bien apretadas.', 'Envuélvelas en papel de aluminio.'],
+    truco: 'Si te gusta caliente, 20 segundos de micro antes de envolverlo.',
+    dibujo: 'pita',
+    fondo: '#EFD9AE'
+  },
+  // Comidas y cenas
+  {
+    id: 'garbanzos-atun',
+    titulo: 'Garbanzos con atún y verduras',
+    sub: 'De bote, templados, en 8 minutos',
+    slots: ['comida', 'cena'],
+    familia: 'atun',
+    min: 8,
+    etiquetas: ['despensa', 'taper'],
+    ing: [
+      { a: 'garbanzos', g: 250, rol: 'hc', min: 150, max: 350, nota: '1 bote escurrido' },
+      { a: 'atun', g: 112, rol: 'prot', min: 112, max: 168, nota: '2 latas' },
+      R1,
+      ACEITE(10),
+      YOG
+    ],
+    pasos: [
+      'Lava y escurre los garbanzos del bote.',
+      VERDURA,
+      'Añade los garbanzos a la sartén de la verdura 2 minutos para que se calienten.',
+      'Fuera del fuego, el atún escurrido y el aceite en crudo. Sal, pimentón y comino.',
+      'De postre, el yogur.'
+    ],
+    truco: 'Todo de despensa: sirve para el lunes antes de la compra. En táper está igual de bueno frío.',
+    dibujo: 'poke',
+    fondo: '#E9DDB5'
+  },
+  {
+    id: 'lentejas-pollo',
+    titulo: 'Lentejas con pollo',
+    sub: 'Guiso rápido con lentejas de bote',
+    slots: ['comida', 'cena'],
+    familia: 'pollo',
+    min: 15,
+    etiquetas: ['taper'],
+    ing: [
+      { a: 'pollo', g: 150, rol: 'prot', min: 120, max: 200, nota: 'en dados' },
+      { a: 'lentejas', g: 250, rol: 'hc', min: 150, max: 350, nota: '1 bote escurrido' },
+      R1,
+      { a: 'triturado', g: 100, nota: 'tomate triturado' },
+      ACEITE(5),
+      YOG
+    ],
+    pasos: [
+      'Cazuela o sartén honda con el aceite: dora el pollo en dados 4 minutos.',
+      'Añade la verdura congelada y 5 minutos más.',
+      'Echa las lentejas escurridas, el tomate, pimentón y comino. 5 minutos a fuego medio.',
+      'De postre, el yogur.'
+    ],
+    truco: 'Haz dos raciones y congela una en táper: se descongela en 3 minutos de micro.',
+    dibujo: 'curry',
+    fondo: '#E2C9A5'
+  },
+  {
+    id: 'merluza-patata',
+    titulo: 'Merluza en airfryer con patatas',
+    sub: 'Pescado blanco, patata y verduras',
+    slots: ['comida', 'cena'],
+    familia: 'merluza',
+    min: 15,
+    etiquetas: ['airfryer'],
+    ing: [{ a: 'merluza', g: 220, rol: 'prot', min: 180, max: 300, nota: 'descongelada' }, { a: 'patata', g: 250, rol: 'hc', min: 150, max: 400 }, R1, ACEITE(10), YOG],
+    pasos: [
+      'Pasa la merluza del congelador a la nevera la noche antes y sécala con papel.',
+      'Patatas al micro el tiempo del paquete.',
+      'Merluza con sal, ajo en polvo y la mitad del aceite. Airfryer a 190 ºC, 10-12 minutos.',
+      VERDURA,
+      'El resto del aceite en crudo por encima. De postre, el yogur.'
+    ],
+    truco: 'La merluza congelada en filetes es barata y aguanta meses: tu pescado de reserva para cuando no hay fresco.',
+    airfryer: { temp: 190, tiempo: '10-12 min', nota: 'sin darle la vuelta' },
+    dibujo: 'lubina',
+    fondo: '#D6E3EA'
+  },
+  {
+    id: 'gambas-arroz',
+    titulo: 'Arroz salteado con gambas',
+    sub: 'Gambas, huevo y verduras al wok',
+    slots: ['comida', 'cena'],
+    familia: 'marisco',
+    min: 10,
+    ing: [
+      { a: 'gambas', g: 180, rol: 'prot', min: 140, max: 250 },
+      { a: 'arroz', g: 250, rol: 'hc', min: 125, max: 375, nota: '2 vasitos' },
+      { a: 'huevo', g: 60, nota: '1 huevo' },
+      R1,
+      { a: 'soja', g: 10, nota: '1 cucharada' },
+      ACEITE(5),
+      YOG
+    ],
+    pasos: [
+      'Sartén grande a fuego fuerte con el aceite: gambas congeladas 3-4 minutos, hasta que estén rosas. Sácalas.',
+      'En la misma sartén, la verdura congelada 6 minutos.',
+      'Abre hueco, echa el huevo batido y revuelve 30 segundos.',
+      'Añade el arroz (2 minutos de micro antes), las gambas y la soja. 2 minutos más removiendo.',
+      'De postre, el yogur.'
+    ],
+    truco: 'Las gambas, directamente congeladas: si las descongelas sueltan agua y quedan gomosas.',
+    dibujo: 'wok',
+    fondo: '#F0D6C0'
+  },
+  {
+    id: 'pollo-cuscus',
+    titulo: 'Pollo al limón con cuscús',
+    sub: 'Listo en 12 minutos',
+    slots: ['comida', 'cena'],
+    familia: 'pollo',
+    min: 12,
+    ing: [
+      { a: 'pollo', g: 180, rol: 'prot', min: 140, max: 230, nota: 'en tiras' },
+      { a: 'cuscus', g: 70, rol: 'hc', min: 50, max: 110, nota: 'en seco' },
+      R1,
+      ACEITE(10),
+      { a: 'limon', g: 0, nota: 'medio limón' },
+      YOG
+    ],
+    pasos: [
+      'Cuscús: la misma cantidad de agua hirviendo que de cuscús, sal, tapa 5 minutos y suéltalo con un tenedor.',
+      'Pollo con sal, pimienta y el zumo de medio limón. Sartén fuerte con la mitad del aceite, 5-6 minutos.',
+      VERDURA,
+      'Mézclalo todo y riega con el resto del aceite. De postre, el yogur.'
+    ],
+    truco: 'El cuscús es el hidrato más rápido: 5 minutos sin fuego. Perfecto si llegas tarde del gym.',
+    dibujo: 'pollo-gajos',
+    fondo: '#EFE2B0'
+  },
+  {
+    id: 'pasta-pollo',
+    titulo: 'Pasta con pollo y tomate',
+    sub: 'Macarrones con pollo y salsa de tomate',
+    slots: ['comida', 'cena'],
+    familia: 'pollo',
+    min: 15,
+    etiquetas: ['taper'],
+    ing: [
+      { a: 'pasta', g: 90, rol: 'hc', min: 60, max: 140, nota: 'en seco' },
+      { a: 'pollo', g: 160, rol: 'prot', min: 120, max: 210, nota: 'en dados' },
+      { a: 'triturado', g: 150, nota: 'tomate triturado' },
+      R1,
+      ACEITE(5),
+      YOG
+    ],
+    pasos: [
+      'Pasta en agua con sal el tiempo del paquete.',
+      'Mientras, sartén con el aceite: pollo en dados 4 minutos; añade la verdura congelada y 5 minutos más.',
+      'Echa el tomate triturado, orégano y sal. 5 minutos a fuego medio.',
+      'Escurre la pasta y mézclala con la salsa. De postre, el yogur.'
+    ],
+    truco: 'Pasta al dente: sacia más y el hidrato entra más poco a poco.',
+    dibujo: 'macarrones',
+    fondo: '#F4D2B5'
+  },
+  {
+    id: 'ternera-patata',
+    titulo: 'Filetes de ternera con patatas',
+    sub: 'A la plancha, con gajos y verduras',
+    slots: ['comida', 'cena'],
+    familia: 'ternera',
+    min: 15,
+    etiquetas: ['airfryer'],
+    ing: [{ a: 'ternera', g: 200, rol: 'prot', min: 160, max: 260 }, { a: 'patata', g: 300, rol: 'hc', min: 150, max: 450, nota: 'en gajos' }, R1, ACEITE(5), YOG],
+    pasos: [
+      'Patatas en gajos: 4 minutos de micro y luego airfryer a 200 ºC, 12 minutos, con unas gotas de aceite.',
+      'Sartén muy caliente: filetes 1-2 minutos por lado. La sal, al final.',
+      VERDURA,
+      'De postre, el yogur.'
+    ],
+    truco: 'La ternera aporta hierro y creatina de forma natural: buena opción el día de pierna o espalda.',
+    airfryer: { temp: 200, tiempo: '12 min', nota: 'patatas en gajos, tras 4 min de micro' },
+    dibujo: 'cinta',
+    fondo: '#EBCBB7'
+  },
+  {
+    id: 'wraps-pollo',
+    titulo: 'Wraps de pollo crujiente',
+    sub: 'Pollo rebozado en airfryer, en tortilla',
+    slots: ['comida', 'cena'],
+    familia: 'pollo',
+    min: 18,
+    etiquetas: ['airfryer'],
+    ing: [
+      { a: 'pollo', g: 170, rol: 'prot', min: 130, max: 220, nota: 'en tiras' },
+      { a: 'tortilla', g: 108, rol: 'hc', min: 72, max: 144, nota: '3 tortillas' },
+      { a: 'claras', g: 30, nota: 'para rebozar' },
+      { a: 'pan-rallado', g: 20, nota: 'para rebozar' },
+      { a: 'queso-batido', g: 60, nota: 'salsa: con ajo y limón' },
+      R1
+    ],
+    pasos: [
+      'Pasa las tiras de pollo por las claras y luego por el pan rallado con pimentón y sal.',
+      'Airfryer a 200 ºC, 10-12 minutos, dándoles la vuelta a mitad.',
+      'Salsa: queso batido con ajo en polvo, sal y unas gotas de limón.',
+      VERDURA,
+      'Calienta las tortillas 20 segundos en el micro y rellénalas con pollo, verdura y salsa.'
+    ],
+    truco: 'Sabe a pollo frito con la grasa de una pechuga a la plancha.',
+    airfryer: { temp: 200, tiempo: '10-12 min', nota: 'vuelta a mitad' },
+    dibujo: 'tacos',
+    fondo: '#F1D8A8'
+  },
+  {
+    id: 'tortilla-patata',
+    titulo: 'Tortilla de patatas ligera',
+    sub: 'Huevos, claras, patata y verdura',
+    slots: ['comida', 'cena'],
+    familia: 'huevo',
+    min: 20,
+    ing: [
+      { a: 'claras', g: 200, rol: 'prot', min: 150, max: 300 },
+      { a: 'huevo', g: 180, nota: '3 huevos' },
+      { a: 'patata', g: 250, rol: 'hc', min: 150, max: 400 },
+      { ...R1, nota: 'dentro de la tortilla' },
+      ACEITE(5),
+      YOG
+    ],
+    pasos: [
+      'Patatas al micro el tiempo del paquete y córtalas en trozos.',
+      'Saltea la verdura congelada con el aceite 6 minutos y añade las patatas 2 minutos.',
+      'Bate los huevos con las claras y sal, y mézclalo con la patata y la verdura.',
+      'Sartén antiadherente pequeña a fuego medio-bajo, 4-5 minutos; dale la vuelta con un plato y 3 minutos más.',
+      'De postre, el yogur.'
+    ],
+    truco: 'Las claras dan la proteína sin la grasa de más huevos: misma tortilla jugosa con 20 g más de proteína.',
+    dibujo: 'huevos-patatas',
+    fondo: '#F3E2A6'
+  },
+  {
+    id: 'pavo-arroz',
+    titulo: 'Pavo a la plancha con arroz',
+    sub: 'Pechuga de pavo, arroz y verduras',
+    slots: ['comida', 'cena'],
+    familia: 'pavo',
+    min: 12,
+    ing: [{ a: 'pavo', g: 180, rol: 'prot', min: 140, max: 230 }, { a: 'arroz', g: 250, rol: 'hc', min: 125, max: 375, nota: '2 vasitos' }, R1, ACEITE(10), YOG],
+    pasos: [
+      'Filetea la pechuga de pavo fina, con sal, pimienta y ajo en polvo.',
+      'Sartén fuerte con la mitad del aceite: 3 minutos por lado.',
+      'Arroz: 2 minutos de micro.',
+      VERDURA,
+      'El resto del aceite en crudo. De postre, el yogur.'
+    ],
+    truco: 'El pavo se seca antes que el pollo: sácalo en cuanto deje de estar rosa por dentro.',
+    dibujo: 'pavo-arroz',
+    fondo: '#E7DCC0'
+  },
+  {
+    id: 'patata-rellena',
+    titulo: 'Patata rellena de pollo y queso',
+    sub: 'Patata asada, pollo y mozzarella gratinada',
+    slots: ['comida', 'cena'],
+    familia: 'pollo',
+    min: 15,
+    etiquetas: ['airfryer'],
+    ing: [
+      { a: 'patata', g: 300, rol: 'hc', min: 200, max: 450, nota: '1 grande o 2 medianas' },
+      { a: 'pollo-asado', g: 150, rol: 'prot', min: 110, max: 200, nota: 'en tiras' },
+      { a: 'queso-batido', g: 50, nota: 'para mezclar con la patata' },
+      { a: 'mozzarella', g: 30, nota: 'por encima' },
+      R1
+    ],
+    pasos: [
+      'Patata al micro 8-10 minutos (o la bandeja de patatas, el tiempo del paquete).',
+      VERDURA,
+      'Abre la patata y mézclala por dentro con el queso batido, sal y pimienta.',
+      'Rellena con el pollo y la verdura, y la mozzarella por encima.',
+      'Airfryer a 200 ºC, 5 minutos, hasta que se funda el queso.'
+    ],
+    truco: 'Con pollo asado en lonchas no cocinas nada: montar y gratinar.',
+    airfryer: { temp: 200, tiempo: '5 min', nota: 'para gratinar' },
+    dibujo: 'patata-rellena',
+    fondo: '#EED8A6'
+  },
+  // Pre-entreno
+  {
+    id: 'tortitas-miel',
+    titulo: 'Tortitas de arroz con miel',
+    sub: 'Hidrato rápido y sin grasa',
+    slots: ['pre'],
+    familia: 'fruta',
+    min: 1,
+    etiquetas: ['despensa'],
+    ing: [
+      { a: 'tortitas', g: 30, rol: 'hc', min: 22.5, max: 45, nota: '4 tortitas' },
+      { a: 'miel', g: 15, nota: '1 cucharada' }
+    ],
+    pasos: ['Unta la miel en las tortitas.', 'Tómatelas 30-45 minutos antes de entrenar, con agua.'],
+    truco: 'Si no tienes plátano: los mismos hidratos rápidos y te sienta igual de ligero.',
+    dibujo: 'tostada-yogur',
+    fondo: '#F4E3B0'
+  },
+  // Meriendas
+  {
+    id: 'tortitas-pavo',
+    titulo: 'Tortitas de arroz con pavo',
+    sub: 'Y un yogur. Sin cocinar',
+    slots: ['merienda'],
+    familia: 'pavo',
+    min: 2,
+    etiquetas: ['nevera'],
+    ing: [
+      { a: 'tortitas', g: 30, rol: 'hc', min: 22.5, max: 52.5, nota: '4 tortitas' },
+      { a: 'pavo-fiambre', g: 100, rol: 'prot', min: 75, max: 150 },
+      { a: 'yogur', g: 120, nota: '1 yogur' }
+    ],
+    pasos: ['Reparte el pavo en lonchas sobre las tortitas.', 'Unas gotas de aceite y orégano por encima si quieres.', 'Tómatelo con el yogur.'],
+    truco: 'Te lo llevas a clase: las tortitas en su paquete y el pavo en un táper pequeño.',
+    dibujo: 'tostada-huevo',
+    fondo: '#EADFC9'
+  },
+  {
+    id: 'batido-avena',
+    titulo: 'Batido de proteína con avena',
+    sub: 'Whey, avena, leche y plátano',
+    slots: ['merienda', 'desayuno'],
+    familia: 'lacteo',
+    min: 3,
+    etiquetas: ['batido', 'casa'],
+    ing: [
+      { a: 'whey', g: 30, rol: 'prot', min: 30, max: 45, nota: '1 cacito' },
+      { a: 'avena', g: 40, rol: 'hc', min: 30, max: 70 },
+      { a: 'leche', g: 300, nota: '300 ml' },
+      { a: 'platano', g: 120, nota: '1 plátano' }
+    ],
+    pasos: [
+      'Echa en la batidora la leche, la avena, el plátano y el cacito de proteína.',
+      'Tritura 30 segundos.',
+      'Sin batidora: avena, leche y proteína en el shaker, agita fuerte y el plátano aparte.'
+    ],
+    truco: 'Post-entreno perfecto si vas a tardar más de 2 horas en comer: proteína y avena para recargar.',
+    dibujo: 'batido-mix',
+    fondo: '#E4D3BD'
+  },
+  {
+    id: 'queso-batido-nueces',
+    titulo: 'Queso batido con nueces y manzana',
+    sub: 'Con miel y canela, en 2 minutos',
+    slots: ['merienda'],
+    familia: 'lacteo',
+    min: 2,
+    etiquetas: ['nevera'],
+    ing: [
+      { a: 'queso-batido', g: 300, rol: 'prot', min: 250, max: 400 },
+      { a: 'nueces', g: 20, rol: 'grasa', descanso: 30 },
+      { a: 'miel', g: 10, nota: '1 cucharadita' },
+      { a: 'manzana', g: 180, nota: '1 manzana en gajos' }
+    ],
+    pasos: ['Echa el queso batido en un bol con la miel y canela.', 'Las nueces troceadas por encima.', 'La manzana en gajos al lado.'],
+    truco: 'Si meriendas tarde, es la que más sacia con menos kcal.',
+    dibujo: 'yogur-bowl',
+    fondo: '#EFE6D2'
   }
 ];
 

@@ -1,4 +1,4 @@
-import type { JSX } from 'preact';
+import { Fragment, type ComponentChildren, type JSX, type VNode } from 'preact';
 
 // Ilustraciones de los platos: vista cenital, estilo plano con dos tonos.
 // Todo se dibuja con una semilla fija por plato, así sale siempre igual.
@@ -1180,4 +1180,55 @@ export function Ilustracion({ dibujo, fondo, titulo }: { dibujo: string; fondo: 
       {pintar ? pintar(r) : Plato()}
     </svg>
   );
+}
+
+// ───────── Como imagen ─────────
+// Cada plato se dibuja una vez, se pasa a texto SVG y se usa como <img>: una sola pieza en la página
+// en vez de decenas, y el navegador lo guarda ya pintado. Así las listas largas van fluidas.
+
+const escapar = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+export function aTexto(n: ComponentChildren): string {
+  if (n == null || typeof n === 'boolean') return '';
+  if (typeof n === 'string' || typeof n === 'number') return escapar(String(n));
+  if (Array.isArray(n)) return n.map(aTexto).join('');
+  const v = n as VNode<Record<string, unknown>>;
+  const { children, ...atributos } = (v.props ?? {}) as Record<string, unknown>;
+  if (v.type === Fragment) return aTexto(children as ComponentChildren);
+  if (typeof v.type === 'function') return aTexto((v.type as (p: unknown) => ComponentChildren)(v.props));
+  const a = Object.entries(atributos)
+    .filter(([k, x]) => x != null && x !== false && k !== 'key' && k !== 'ref')
+    .map(([k, x]) => ` ${k}="${escapar(String(x))}"`)
+    .join('');
+  return `<${v.type}${a}>${aTexto(children as ComponentChildren)}</${v.type}>`;
+}
+
+const urls = new Map<string, string>();
+
+/** URL (data:) de la ilustración de un plato, calculada una sola vez. */
+export function urlIlustracion(dibujo: string, fondo: string): string {
+  const k = `${dibujo}|${fondo}`;
+  let u = urls.get(k);
+  if (!u) {
+    const svg = aTexto(Ilustracion({ dibujo, fondo })).replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
+    u = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+    urls.set(k, u);
+  }
+  return u;
+}
+
+/** Prepara los dibujos de todas las recetas en ratos libres, para que las listas abran al instante. */
+export function prepararIlustraciones(recetas: { dibujo: string; fondo: string }[]) {
+  const pendientes = [...recetas];
+  const ocioso: (cb: () => void) => void =
+    typeof requestIdleCallback === 'function' ? (cb) => requestIdleCallback(() => cb(), { timeout: 2000 }) : (cb) => setTimeout(cb, 60);
+  const tanda = () => {
+    const fin = performance.now() + 8;
+    while (pendientes.length && performance.now() < fin) {
+      const r = pendientes.shift()!;
+      urlIlustracion(r.dibujo, r.fondo);
+    }
+    if (pendientes.length) ocioso(tanda);
+  };
+  ocioso(tanda);
 }
