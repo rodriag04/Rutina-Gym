@@ -289,7 +289,8 @@ export function Entrenar() {
                   <span class="ej-num num">{et.get(id)}</span>
                   <span class="ej-titulos">
                     {enVariante && <span class="ej-var-tag">Variante de {principal.corto}</span>}
-                    <span class="ej-nombre">{ex.nombre}</span>
+                    {libre && <span class="ej-var-tag">En lugar de {principal.corto}</span>}
+                    <span class="ej-nombre">{libre ?? ex.nombre}</span>
                     <span class="ej-foco">{ex.foco}</span>
                   </span>
                   <span class="ej-mapa"><MapaMuscular p={ex.musculos.p} s={ex.musculos.s} compacto /></span>
@@ -304,7 +305,7 @@ export function Entrenar() {
                 {enVariante && <p class="ej-tecnica">{ex.tecnica}</p>}
                 {libre && (
                   <p class="ej-libre">
-                    Hecho en su lugar: <b>{libre}</b>. No cuenta para la progresión de {principal.corto}.
+                    No cuenta para la progresión de {principal.corto}: pesos de otra máquina.
                     <button class="btn-texto" onClick={() => setSustituto(id, null)}>Quitar</button>
                   </p>
                 )}

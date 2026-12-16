@@ -75,3 +75,14 @@ describe('chat: herramientas', () => {
     expect(t.length).toBeLessThan(20000);
   });
 });
+
+describe('guardar sesión', () => {
+  it('una sesión nueva tiene id fijo: guardarla dos veces no la duplica', async () => {
+    const { nuevoBorrador, sesionDesde } = await import('../src/lib/estado');
+    const b = nuevoBorrador('lun');
+    b.ex = { 'lun-1': [{ kg: 28, reps: 9 }] };
+    expect(b.id).toBeTruthy();
+    expect(sesionDesde(b).id).toBe(b.id);
+    expect(sesionDesde(b).id).toBe(sesionDesde(b).id);
+  });
+});

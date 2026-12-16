@@ -3,7 +3,7 @@ import { EJERCICIOS, PERFIL, type DiaId } from '../data/rutina';
 import { ESCALONES_POR_DEFECTO, Escalera } from './cargas';
 import { semanaSuave } from './analisis';
 import { db, pedirPersistencia } from './db';
-import { hoyISO } from './formato';
+import { hoyISO, uid } from './formato';
 import type { Carga } from '../data/rutina';
 import type { Ajustes, EntradaDiario, Medida, Serie, Sesion } from './tipos';
 
@@ -33,6 +33,8 @@ export interface Borrador {
   descanso?: { hasta: number; total: number; exId: string; texto: string };
   /** Id de la sesión guardada que se está editando. */
   editando?: string;
+  /** Id fijo de la sesión nueva: si se guarda dos veces (doble toque, otra pestaña), se sobrescribe en vez de duplicarse. */
+  id?: string;
   /** Ejercicio → variante (su id) o lo que hiciste en su lugar (texto). */
   sustituto?: Record<string, string>;
   notas?: string;
@@ -150,6 +152,7 @@ export async function setBorrador(b: Borrador | null) {
 
 export function nuevoBorrador(dia: DiaId, gym?: string): Borrador {
   return {
+    id: `${hoyISO()}-${dia}-${uid().slice(0, 4)}`,
     dia,
     fecha: hoyISO(),
     gym: gym ?? ajustes.value.gymPorDefecto,
@@ -183,6 +186,34 @@ export function borradorDesde(s: Sesion): Borrador {
     notas: s.notas,
     sensacion: s.sensacion,
     descarga: s.descarga
+  };
+}
+
+/** La sesión que se guarda a partir de la que está en curso (id fijo: guardar dos veces no duplica). */
+export function sesionDesde(b: Borrador): Sesion {
+  const ex: Sesion['ex'] = {};
+  for (const [id, l] of Object.entries(b.ex)) {
+    const ok = l.filter((x): x is NonNullable<typeof x> => !!x);
+    if (ok.length) ex[id] = ok;
+  }
+  const exNotas = Object.fromEntries(Object.entries(b.exNotas).filter(([, v]) => v.trim()));
+  const sustituto = Object.fromEntries(Object.entries(b.sustituto ?? {}).filter(([id, v]) => v && ex[id]?.length));
+  const dur = Math.round((Date.now() - new Date(b.inicio).getTime()) / 60000);
+  return {
+    id: b.editando ?? b.id ?? `${b.fecha}-${b.dia}-${uid().slice(0, 4)}`,
+    fecha: b.fecha,
+    dia: b.dia,
+    gym: b.gym,
+    gymConfirmado: true,
+    notas: b.notas ?? '',
+    ex,
+    exNotas: Object.keys(exNotas).length ? exNotas : undefined,
+    sustituto: Object.keys(sustituto).length ? sustituto : undefined,
+    sensacion: b.sensacion,
+    descarga: b.descarga || undefined,
+    guardado: new Date().toISOString(),
+    origen: 'app',
+    duracionMin: b.editando ? undefined : dur > 0 && dur < 240 ? dur : undefined
   };
 }
 
