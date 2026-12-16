@@ -544,3 +544,17 @@ body.sin-scroll { overflow: hidden; }
 .adjunto button { position: absolute; top: -6px; right: -6px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--text); color: var(--bg); }
 .tabs.seis { grid-template-columns: repeat(6, 1fr); }
 .aviso-nube { position: sticky; top: 0; z-index: 30; margin: 0 0 8px; padding: 8px 12px; border-radius: var(--r-s); background: var(--surface-2); color: var(--warn); font-size: 13px; }
+
+/* Revisión del entrenador (tras guardar o de anoche) */
+.revision { margin: 0 0 12px; padding: 11px 12px; border-radius: var(--r-s); background: var(--surface); border-left: 3px solid var(--accent); font-size: 14px; }
+.revision-cab { display: flex; width: 100%; justify-content: space-between; align-items: baseline; gap: 8px; background: none; border: 0; padding: 0; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.revision-cab span { color: var(--text-3); font-size: 12px; }
+.revision p { color: var(--text-2); margin-top: 6px; line-height: 1.4; }
+.revision ul { margin: 8px 0 0; padding: 0 0 0 16px; color: var(--text-2); }
+.revision li { margin: 3px 0; }
+.revision li strong { color: var(--text); }
+.revision-cargando { color: var(--text-3); border-left-color: var(--line-2); }
+
+/* Copia local a la vista mientras llega la nube: no se puede tocar hasta que sincroniza. */
+.sincro { position: fixed; inset: 0; z-index: 70; }
+.sincro span { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 8px); left: 50%; transform: translateX(-50%); padding: 6px 12px; border-radius: 999px; background: var(--surface-3); color: var(--text-2); font-size: 12px; white-space: nowrap; }

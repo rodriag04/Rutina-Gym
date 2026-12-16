@@ -4,16 +4,19 @@ import { kg as fkg } from './formato';
 import type { Serie, Sesion } from './tipos';
 
 /*
-  Motor de progresión. Reglas (las tuyas, con dos mejoras):
+  Motor de pesos (16 dic: autorregulado para hipertrofia).
   1. Series rectas: un solo peso. Se ignoran calentamientos (< 75 % del máximo) y bajadas.
-  2. Subes el escalón mínimo cuando la 1.ª serie llega al máximo del rango y la 2.ª se queda a 1.
-     (Mejora: antes bastaba con la 1.ª y luego te hundías en la 2.ª y 3.ª.)
-  3. Mejora: si el siguiente peso es un salto grande y con él no llegarías al mínimo,
-     primero subes reps hasta 3 por encima del rango.
-  4. Si la 1.ª queda 3 o más por debajo del mínimo, bajas un escalón.
-  5. Si no, mismo peso y una rep más por serie.
-  Press inclinado: esquema de serie pesada (T) + series a T−2.
-  Las reps se estiman con Epley (1RM = kg × (1 + reps/30)) cuando cambia el peso.
+  2. Tu fuerza de hoy sale de las 3 últimas sesiones comparables (55/30/15 %), no solo de la última:
+     un mal día no descuadra el plan, y dos seguidos sí lo bajan.
+  3. Cada ejercicio aprende cuánto pierdes de una serie a la siguiente.
+  4. Orden: si un ejercicio va después de otros que cansan el mismo músculo, rinde menos
+     (−1,5 % por serie previa, hasta −15 %). Se corrige al pasar de un orden a otro.
+  5. Se elige el peso de tu escalera con el que TODAS las series caen en el rango (quedarse corto
+     pesa el doble que pasarse) y la 1.ª deja algo de margen. Como mucho sube un escalón por sesión.
+     Si con el peso de siempre todo entra, se mantiene y buscas una rep más por serie.
+  6. Salto grande: si el siguiente escalón no deja llegar al mínimo, primero subes reps hasta máximo+3.
+  Press inclinado: esquema de serie pesada (T) + series a T−2 (regla fija).
+  Las reps se estiman con Epley (1RM = kg × (1 + reps/30)).
 */
 
 export const e1rm = (kg: number, reps: number) => kg * (1 + Math.min(reps, 20) / 30);
@@ -25,6 +28,10 @@ export interface ContextoPlan {
   escalera: Escalera;
   pesoCorporal: number;
   descarga: boolean;
+  /** Factor de cansancio (≤ 1) con el que llegaste a este ejercicio en una sesión pasada, por el orden. */
+  fatiga?: (exId: string, s: Sesion) => number;
+  /** Factor de cansancio con el que llegas hoy (orden del día que toca). */
+  fatigaHoy?: number;
 }
 
 export interface SeriePlan {
@@ -45,7 +52,11 @@ export interface Plan {
   fuente?: string;
   otroGym?: boolean;
   calentamiento?: { kg: number; reps: number }[];
+  /** 1RM estimado para hoy y con cuántas sesiones se ha calculado. */
+  estimacion?: { rm: number; sesiones: number };
   bajoRango?: boolean;
+  /** El peso viene de la revisión del entrenador (motivo). */
+  ajustado?: string;
 }
 
 export const gymCompatible = (s: Sesion, gym: string | null) => !gym || s.gym == null || s.gym === gym;
@@ -66,9 +77,17 @@ export const ordenarSesiones = (ss: Sesion[]) =>
 
 /** Sesiones válidas de un ejercicio (más reciente primero). */
 export function sesionesDe(exId: string, sesiones: Sesion[]): Sesion[] {
+  // Copias idénticas (doble toque al guardar) cuentan una vez.
+  const vistas = new Set<string>();
   return ordenarSesiones(sesiones)
     .reverse()
-    .filter((s) => (s.ex[exId]?.length ?? 0) > 0 && !s.sustituto?.[exId]);
+    .filter((s) => (s.ex[exId]?.length ?? 0) > 0 && !s.sustituto?.[exId])
+    .filter((s) => {
+      const k = `${s.fecha}|${JSON.stringify(s.ex[exId])}`;
+      if (vistas.has(k)) return false;
+      vistas.add(k);
+      return true;
+    });
 }
 
 export function referencia(ex: Ejercicio, ctx: ContextoPlan): { s: Sesion; otroGym: boolean } | undefined {
@@ -137,72 +156,155 @@ export function planificar(ex: Ejercicio, ctx: ContextoPlan): Plan {
   // ── Press inclinado: serie pesada + series a T−2 ──
   if (ex.esquema === 'topset') return planTopset(ex, C, base, esc, equiv);
 
-  // ── Series rectas ──
-  const W0 = pesoModa(C);
-  // Series con más peso que W0 se convierten (son un mínimo fiable); las de menos peso se ignoran
-  // (pueden no haber ido cerca del fallo).
-  const validas = C.filter((s) => s.kg >= W0 - 0.01);
-  const q = validas.map((s) => Math.max(0, equiv(s, W0)));
-  for (let i = q.length - 2; i >= 0; i--) if (validas[i].kg > W0 + 0.01) q[i] = Math.max(q[i], q[i + 1]);
+  // ── Series rectas: autorregulado ──
+  return planRectas(ex, ctx, r?.otroGym ?? false, C, base, carga, equiv);
+}
+
+const PESOS = [0.55, 0.3, 0.15];
+
+/** Hasta 3 sesiones recientes comparables (mismo gimnasio en máquinas) con series válidas. */
+function muestras(ex: Ejercicio, ctx: ContextoPlan, otroGym: boolean): { s?: Sesion; sets: Serie[]; f: number }[] {
+  const lista = sesionesDe(ex.id, ctx.sesiones).filter((s) => !s.descarga && limpias(s.ex[ex.id], ex).length);
+  const validas = otroGym ? lista.slice(0, 1) : lista.filter((s) => comparable(ex, s, ctx.gym));
+  return validas.slice(0, 3).map((s) => ({ s, sets: limpias(s.ex[ex.id], ex), f: ctx.fatiga?.(ex.id, s) ?? 1 }));
+}
+
+function planRectas(
+  ex: Ejercicio,
+  ctx: ContextoPlan,
+  otroGym: boolean,
+  refSeries: Serie[],
+  base: Omit<Plan, 'series' | 'decision' | 'motivo'>,
+  carga: (k: number) => number,
+  equiv: (s: Serie, k: number) => number
+): Plan {
+  const esc = ctx.escalera;
   const n = ex.series;
-  const sig = esc.siguiente(W0);
-  const ant = esc.anterior(W0);
-  const rm1 = e1rm(carga(W0), q[0]);
-  const predSig = Math.floor(repsCon(rm1, carga(sig)));
-  const extendido = ex.max + 3;
+  const encontradas = muestras(ex, ctx, otroGym);
+  // Sin sesiones propias (dominadas apuntadas solo en notas): la referencia inicial.
+  const todas = encontradas.length ? encontradas : [{ s: undefined, sets: refSeries, f: 1 }];
+  const ultima = todas[0];
+  const C = ultima.sets;
+  const Wlast = pesoModa(C);
+  // Solo sesiones con un peso parecido (±15 %): con saltos grandes Epley falla y suele haber otra máquina o agarre.
+  const ms = todas.filter((m, i) => i === 0 || Math.abs(pesoModa(m.sets) - Wlast) <= 0.15 * Math.max(1, Wlast));
 
-  const relleno = (t: number[]) => {
-    while (t.length < n) t.push(t[t.length - 1]);
-    return t.slice(0, n);
+  // Fuerza "en fresco" de cada sesión (mejor de las dos primeras series) y caída serie a serie.
+  let suma = 0;
+  let pesoT = 0;
+  const caidas: { k: number; r: number; w: number }[] = [];
+  const rms: number[] = [];
+  const caidaUltima: number[] = [];
+  ms.forEach((m, i) => {
+    const e = m.sets.map((x) => e1rm(carga(x.kg), x.reps));
+    const rm = Math.max(e[0], e[1] ?? 0);
+    const w = PESOS[i];
+    rms.push(rm / m.f);
+    suma += (w * rm) / m.f;
+    pesoT += w;
+    let previa = 1;
+    e.forEach((v, k) => {
+      let r = Math.max(0.7, Math.min(1.05, v / rm));
+      // Una serie que llegó al máximo del rango pudo dar más: su caída es como mucho un 3 % sobre la anterior.
+      if (m.sets[k].reps >= ex.max) r = Math.max(r, previa * 0.97);
+      previa = r;
+      caidas.push({ k, r, w });
+      if (i === 0) caidaUltima.push(r);
+    });
+  });
+  // Si la última fue la mejor, manda la última (vas a más). Si fue peor, la media: un mal día no hunde el plan.
+  // Si a mitad de sesión bajaste el peso (pesaba), la media sin premiar la última.
+  const bajoEnSesion = C.some((x, k) => k > 0 && x.kg < C[0].kg - 0.01);
+  const rmFresco = bajoEnSesion ? suma / pesoT : Math.max(rms[0], suma / pesoT);
+  const caida: number[] = [];
+  for (let k = 0; k < n; k++) {
+    const xs = caidas.filter((c) => c.k === k);
+    let d = xs.length ? xs.reduce((t, c) => t + c.r * c.w, 0) / xs.reduce((t, c) => t + c.w, 0) : (caida[k - 1] ?? 1) * 0.97;
+    // Igual que con la fuerza: si la última vez aguantaste mejor de serie a serie, manda la última.
+    if (k < caidaUltima.length) d = Math.max(d, caidaUltima[k]);
+    if (k > 0) d = Math.min(d, caida[k - 1]);
+    caida.push(Math.min(1, d));
+  }
+  // Orden: diferencias de menos del 4 % no se tocan (ruido). Más cansado: se descuenta entero; más fresco: la mitad (prudencia).
+  const fRef = ultima.f;
+  const fCalc = ctx.fatigaHoy ?? fRef;
+  const mismoOrden = Math.abs(fCalc / fRef - 1) < 0.04;
+  const fHoy = mismoOrden ? fRef : fCalc < fRef ? fCalc : fRef + (fCalc - fRef) / 2;
+  const cambioOrden = Math.round((fHoy / fRef - 1) * 100);
+  const rmHoy = rmFresco * fHoy;
+  const pred = (W: number) => caida.map((d) => Math.max(0, Math.min(30, Math.floor(repsCon(rmHoy * d, carga(W)) + 1e-6))));
+  // Quedarse corto castiga más cuanto más corto (1 rep: 1,5; 2: 4,2; 3: 7,8); pasarse, 1 por rep.
+  // La última serie, mejor con 1 rep de margen sobre el mínimo.
+  const castigo = (p: number[]) =>
+    p.reduce((t, r) => t + 1.5 * Math.max(0, ex.min - r) ** 1.5 + Math.max(0, r - ex.max), 0) +
+    0.25 * Math.max(0, ex.min + 1 - p[p.length - 1]);
+
+  /** Aguanta: ninguna serie a más de 1 rep del mínimo (quedarse a 1 no cambia el estímulo). */
+  const aguanta = (p: number[]) => p.every((r) => r >= ex.min - 1);
+  // Abajo: un escalón (o hasta el peso más bajo que usaste la última vez); más solo si con ese tampoco aguantas.
+  let suelo = Math.min(esc.anterior(Wlast), ...C.map((x) => x.kg));
+  for (let i = 0; i < 3 && !aguanta(pred(suelo)); i++) suelo = esc.anterior(suelo);
+  const cand = [...new Set([...esc.alrededor(Wlast, 4), Wlast])].filter((w) => w <= Wlast + 0.01 && w >= suelo - 0.01 && w >= 0);
+  // Hacia abajo, de más pesado a más ligero: solo se baja si el castigo mejora de verdad (más de 0,3).
+  let mejor = Wlast;
+  let mejorC = Infinity;
+  for (const w of cand.sort((a, b) => b - a)) {
+    const c = castigo(pred(w));
+    if (c < mejorC - 0.3) [mejor, mejorC] = [w, c];
+  }
+  const pLast = pred(Wlast);
+  const sig = esc.siguiente(Wlast);
+  const pSig = pred(sig);
+  const salto = sig > Wlast * 1.1;
+  // Histéresis: si con el peso de siempre aguantas, no se baja por una rep.
+  if (mejor < Wlast && aguanta(pLast) && !bajoEnSesion) mejor = Wlast;
+  // Hacia arriba, un escalón y solo si con él aguantas todas las series (con salto grande, todas en el rango) y:
+  // o has completado el rango (todas a 1 del máximo; con salto grande, a máximo+2),
+  // o con tu peso ya te pasas del rango y con el siguiente encajas mejor.
+  const sigEntra = salto ? pSig.every((r) => r >= ex.min) : aguanta(pSig);
+  const completo = salto
+    ? pLast[0] >= ex.max + 3 && pLast.every((r) => r >= ex.max + 2)
+    : pLast[0] >= ex.max && pLast.every((r) => r >= ex.max - 1);
+  const teSobra = sigEntra && castigo(pSig) < castigo(pLast) - 0.3;
+  if (mejor === Wlast && sig > Wlast && (completo || teSobra)) mejor = sig;
+
+  let p = pred(mejor);
+  const decision: Decision = mejor > Wlast + 0.01 ? 'subir' : mejor < Wlast - 0.01 ? 'bajar' : 'mantener';
+  // Mismo peso: una rep más por serie (si no ha cambiado el orden). Si el siguiente escalón es un salto que aún no puedes, hasta máximo+3.
+  const saltoGrande = decision === 'mantener' && salto && !sigEntra && pLast.some((r) => r >= ex.max - 1);
+  const techo = saltoGrande ? ex.max + 3 : ex.max;
+  const extra = decision === 'mantener' && mismoOrden ? 1 : 0;
+  const reps = p.map((r) => Math.max(1, Math.min(decision === 'mantener' ? techo : ex.max, r + extra)));
+  // Mismo peso y mismo orden: al menos lo de la última vez.
+  if (decision === 'mantener' && extra) C.forEach((x, k) => k < reps.length && x.kg === Wlast && (reps[k] = Math.max(reps[k], Math.min(techo, equiv(x, Wlast)))));
+  // Con el mismo peso, como mucho 2 reps más que la última vez; y una serie nunca pide más que la anterior.
+  C.forEach((x, k) => k < reps.length && Math.abs(x.kg - mejor) < 0.01 && (reps[k] = Math.min(reps[k], x.reps + 2)));
+  for (let k = 1; k < reps.length; k++) reps[k] = Math.min(reps[k], reps[k - 1]);
+  p = reps;
+
+  const ord = Math.abs(cambioOrden) >= 3 ? ` Hoy llegas ${cambioOrden > 0 ? 'más fresco' : 'más cansado'} que la última vez (orden de la rutina): ${cambioOrden > 0 ? '+' : ''}${cambioOrden} %.` : '';
+  const bajoRango = p.some((r) => r < ex.min);
+  let motivo: string;
+  if (decision === 'subir') motivo = `Con ${fkg(Wlast)} kg ya te sobraban reps en todas las series. Sube a ${fkg(mejor)} kg: ${p.join('/')} reps.`;
+  else if (decision === 'bajar') {
+    const peor = C.reduce((m, x) => Math.min(m, x.reps), 99);
+    const menor = Math.min(...C.map((x) => x.kg));
+    motivo = bajoEnSesion
+      ? `La última vez empezaste con ${fkg(Wlast)} kg y tuviste que bajar a ${fkg(menor)}.`
+      : `Con ${fkg(Wlast)} kg las series se te caían (hasta ${peor} reps).`;
+    motivo += ` Baja a ${fkg(mejor)} kg: ${p.every((r) => r >= ex.min) ? `todas entran en ${ex.min}-${ex.max}` : 'más reps buenas'} y más estímulo.`;
+  } else if (techo > ex.max && p.some((r) => r >= ex.max)) motivo = `${fkg(sig)} kg aún es mucho salto. Sigue con ${fkg(Wlast)} y sube reps hasta ${techo}.`;
+  else motivo = bajoRango ? 'Mismo peso. Alguna serie se queda corta: descansa el tiempo completo.' : 'Mismo peso: busca una rep más en cada serie.';
+  motivo += ord;
+  if (new Set(C.map((x) => x.kg)).size > 1 && decision === 'mantener') motivo += ` Hoy todas con ${fkg(mejor)} kg.`;
+  return {
+    ...base,
+    decision,
+    motivo,
+    bajoRango,
+    estimacion: { rm: Math.round(rmHoy * 10) / 10, sesiones: ms.length },
+    series: p.map((reps) => ({ kg: mejor, reps }))
   };
-
-  // Bajar
-  if (q[0] <= ex.min - 3 && ant < W0) {
-    const t1 = clamp(Math.floor(repsCon(rm1, carga(ant))), ex.min, ex.min + 2);
-    const t = [t1];
-    for (let i = 1; i < n; i++) t.push(Math.max(ex.min, t[i - 1] - 1));
-    return {
-      ...base,
-      decision: 'bajar',
-      motivo: `La 1.ª serie se quedó en ${q[0]}, 3 o más por debajo de ${ex.min}. Baja a ${fkg(ant)} kg.`,
-      series: t.map((reps) => ({ kg: ant, reps }))
-    };
-  }
-
-  const listo = q[0] >= ex.max && (q.length < 2 || q[1] >= ex.max - 1);
-  if (listo && sig > W0) {
-    // Salto grande = más del 10 %: solo entonces se exige llegar al mínimo con el peso nuevo.
-    const grande = (sig - W0) / W0 > 0.1;
-    if (!grande || predSig >= ex.min || q[0] >= extendido) {
-      const t1 = clamp(predSig, ex.min, ex.min + 2);
-      const t = [t1];
-      for (let i = 1; i < n; i++) t.push(Math.max(ex.min, t[i - 1] - 1));
-      return {
-        ...base,
-        decision: 'subir',
-        motivo:
-          validas[0].kg > W0 + 0.01
-            ? `${fkg(validas[0].kg)}×${validas[0].reps} en la 1.ª y ${q[1] ?? q[0]} con ${fkg(W0)} kg: ${fkg(W0)} se te queda corto. Sube a ${fkg(sig)} kg.`
-            : `${q[0]} y ${q[1] ?? q[0]} reps con ${fkg(W0)} kg: rango superado. Sube a ${fkg(sig)} kg.`,
-        series: t.map((reps) => ({ kg: sig, reps }))
-      };
-    }
-    const salto = Math.round(((sig - W0) / W0) * 100);
-    return {
-      ...base,
-      decision: 'mantener',
-      motivo: `Salto grande (${fkg(W0)} → ${fkg(sig)} kg, +${salto} %): con ${fkg(sig)} harías unas ${Math.max(predSig, 0)}. Antes sube reps hasta ${extendido}.`,
-      series: relleno(q.map((x) => Math.min(extendido, x + 1))).map((reps) => ({ kg: W0, reps }))
-    };
-  }
-
-  const t = relleno(q.map((x) => Math.min(ex.max, x + 1)));
-  const bajoRango = t.some((x) => x < ex.min);
-  let motivo = 'Mismo peso: busca una rep más en cada serie.';
-  if (q[0] >= ex.max && q.length > 1) motivo = `La 1.ª ya llega a ${ex.max}. Cuando la 2.ª haga ${ex.max - 1}, subes.`;
-  if (bajoRango) motivo += ' Alguna serie se queda corta: descansa el tiempo completo.';
-  if (new Set(C.map((s) => s.kg)).size > 1) motivo += ` La última vez cambiaste de peso; hoy todas con ${fkg(W0)} kg.`;
-  return { ...base, decision: 'mantener', motivo, bajoRango, series: t.map((reps) => ({ kg: W0, reps })) };
 }
 
 function planTopset(

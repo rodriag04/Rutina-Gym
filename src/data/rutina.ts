@@ -7,13 +7,16 @@ export type { Carga, Dia, DiaId, Ejercicio, Perfil, Variante } from './tipos';
 
 export const PERFIL = perfil;
 export const EJERCICIOS = perfil.ejercicios;
-export const DIAS = perfil.dias;
+/** Días de la rutina vigente (pestañas, semana, avisos). */
+export const DIAS = perfil.dias.filter((d) => !d.retirado);
+/** Todos, también los de rutinas anteriores (para ver sesiones antiguas). */
+export const TODOS_DIAS = perfil.dias;
 export const ORDEN_SEMANA = perfil.ordenSemana;
 export const CAMBIOS_RUTINA = perfil.cambios;
 
 const porId = new Map(EJERCICIOS.map((e) => [e.id, e]));
 export const ejercicio = (id: string): Ejercicio | undefined => porId.get(id);
-export const dia = (id: DiaId): Dia => DIAS.find((d) => d.id === id) ?? DIAS[0];
+export const dia = (id: DiaId): Dia => TODOS_DIAS.find((d) => d.id === id) ?? DIAS[0];
 /** Día al que equivale otro (el alternativo cuenta como domingo). */
 export const equivalente = (id: DiaId): DiaId => perfil.equivalencias?.[id] ?? id;
 
@@ -31,7 +34,7 @@ export function etiquetas(id: DiaId): Map<string, string> {
 
 /** Bloque (superserie o no) al que pertenece un ejercicio. */
 export function bloqueDe(exId: string): string[] | undefined {
-  for (const d of DIAS) for (const b of d.bloques) if (b.includes(exId)) return b;
+  for (const d of [...DIAS, ...TODOS_DIAS]) for (const b of d.bloques) if (b.includes(exId)) return b;
   return undefined;
 }
 

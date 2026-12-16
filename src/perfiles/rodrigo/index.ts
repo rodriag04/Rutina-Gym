@@ -7,7 +7,7 @@ const E = (e: Ejercicio) => e;
 const ejercicios: Ejercicio[] = [
   // ───────── LUNES ─────────
   E({
-    id: 'lun-1', dia: 'lun', nombre: 'Press inclinado con mancuernas', corto: 'Press inclinado',
+    id: 'lun-1', dia: 'ta', nombre: 'Press inclinado con mancuernas', corto: 'Press inclinado',
     series: 4, min: 6, max: 10, rir: '1-2', rirMin: 1, descanso: 180, carga: 'mancuerna', esquema: 'topset', calentar: true,
     musculos: { p: ['pec-clav'], s: ['delt-ant', 'pec-est', 'tri-lateral', 'tri-medial'] },
     foco: 'Pecho superior · porción clavicular',
@@ -19,29 +19,29 @@ const ejercicios: Ejercicio[] = [
     notaInicial: 'Subo las mancuernas con las rodillas; si puedo, me ayuda un compañero. Solo cuentan reps limpias.'
   }),
   E({
-    id: 'lun-2', dia: 'lun', nombre: 'Press plano en máquina', corto: 'Press plano máquina',
-    series: 3, min: 6, max: 10, rir: '1-2', rirMin: 1, descanso: 150, carga: 'polea-lb',
+    id: 'lun-2', dia: 'tb', nombre: 'Press plano en máquina', corto: 'Press plano máquina',
+    series: 4, min: 6, max: 10, rir: '1-2', rirMin: 1, descanso: 150, carga: 'polea-lb',
     musculos: { p: ['pec-est'], s: ['pec-clav', 'delt-ant', 'tri-lateral', 'tri-medial'] },
     foco: 'Pecho medio · porción esternal',
-    paraTi: 'Volumen de pecho con carga alta y sin depender del equilibrio.',
+    paraTi: 'Pecho con carga alta y sin depender del equilibrio. Ahora abre el jueves: llegas fresco y no detrás del press inclinado.',
     tecnica: 'Asas a la altura del pezón; pecho arriba y empuja sin despegar la espalda del respaldo.',
     claves: ['Escápulas atrás todo el recorrido: no adelantes los hombros al final.', 'Baja hasta notar el pecho estirado, sin rebotar.'],
     error: 'Asiento demasiado bajo: el empuje se va a los hombros.',
     tempo: { sube: 1, baja: 2 }, anim: 'press-maquina', busqueda: 'press pecho máquina sentado técnica'
   }),
   E({
-    id: 'lun-3', dia: 'lun', nombre: 'Aperturas en máquina', corto: 'Aperturas',
+    id: 'lun-3', dia: 'ta', nombre: 'Aperturas en máquina', corto: 'Aperturas',
     series: 3, min: 12, max: 15, rir: '0-1', rirMin: 0, descanso: 90, carga: 'polea-lb',
     musculos: { p: ['pec-est', 'pec-clav'], s: ['delt-ant'] },
     foco: 'Pecho completo · en estiramiento',
-    paraTi: 'Pecho sin tríceps: suma volumen sin cansar el brazo antes de los ejercicios de tríceps.',
+    paraTi: 'Pecho sin tríceps: completa el pecho del lunes sin gastar el brazo que entrenas al día siguiente.',
     tecnica: 'Codos un poco flexionados y fijos; abre hasta notar el pecho estirado y cierra apretando, como si abrazaras un árbol.',
     claves: ['El codo no se dobla ni se estira durante la serie.', 'Pausa de 1 s con las manos juntas.'],
     error: 'Abrir demasiado atrás y cargar la parte delantera del hombro.',
     tempo: { sube: 1, baja: 2, pausa: 1 }, anim: 'aperturas', busqueda: 'aperturas pec deck máquina técnica'
   }),
   E({
-    id: 'lun-4', dia: 'lun', nombre: 'Elevaciones laterales con mancuerna', corto: 'Laterales mancuerna',
+    id: 'lun-4', dia: 'ta', nombre: 'Elevaciones laterales con mancuerna', corto: 'Laterales mancuerna',
     series: 4, min: 12, max: 15, rir: '0-1', rirMin: 0, descanso: 75, carga: 'mancuerna',
     musculos: { p: ['delt-lat'], s: ['trap-sup', 'delt-ant'] },
     foco: 'Hombro · deltoides lateral',
@@ -52,7 +52,7 @@ const ejercicios: Ejercicio[] = [
     tempo: { sube: 1, baja: 2 }, anim: 'laterales', busqueda: 'elevaciones laterales mancuerna técnica'
   }),
   E({
-    id: 'lun-5', dia: 'lun', nombre: 'Extensión trasnuca en polea con cuerda', corto: 'Trasnuca cuerda',
+    id: 'lun-5', dia: 'br', nombre: 'Extensión trasnuca en polea con cuerda', corto: 'Trasnuca cuerda',
     series: 3, min: 10, max: 15, rir: '1', rirMin: 1, descanso: 90, carga: 'polea-lb',
     musculos: { p: ['tri-largo'], s: ['tri-lateral', 'tri-medial'] },
     foco: 'Tríceps · cabeza larga',
@@ -63,7 +63,7 @@ const ejercicios: Ejercicio[] = [
     tempo: { sube: 1, baja: 2 }, anim: 'trasnuca', busqueda: 'extensión tríceps polea cuerda por encima de la cabeza'
   }),
   E({
-    id: 'lun-6', dia: 'lun', nombre: 'Extensión de tríceps en polea alta', corto: 'Polea alta tríceps',
+    id: 'lun-6', dia: 'tb', nombre: 'Extensión de tríceps en polea alta', corto: 'Polea alta tríceps',
     series: 3, min: 10, max: 15, rir: '1', rirMin: 1, descanso: 90, carga: 'polea-lb',
     musculos: { p: ['tri-lateral', 'tri-medial'], s: ['tri-largo'] },
     foco: 'Tríceps · cabezas lateral y medial',
@@ -76,7 +76,7 @@ const ejercicios: Ejercicio[] = [
 
   // ───────── MARTES ─────────
   E({
-    id: 'mar-1', dia: 'mar', nombre: 'Jalón al pecho agarre ancho', corto: 'Jalón ancho',
+    id: 'mar-1', dia: 'ta', nombre: 'Jalón al pecho agarre ancho', corto: 'Jalón ancho',
     series: 4, min: 6, max: 10, rir: '1-2', rirMin: 1, descanso: 150, carga: 'polea-lb', calentar: true,
     musculos: { p: ['dorsal', 'redondo'], s: ['bic-larga', 'bic-corta', 'braquial', 'trap-inf', 'delt-post'] },
     foco: 'Espalda · dorsal ancho y redondo mayor',
@@ -87,7 +87,7 @@ const ejercicios: Ejercicio[] = [
     tempo: { sube: 1, baja: 2 }, anim: 'jalon', busqueda: 'jalón al pecho agarre ancho técnica'
   }),
   E({
-    id: 'mar-2', dia: 'mar', nombre: 'Remo en polea baja con agarre estrecho', corto: 'Remo polea V',
+    id: 'mar-2', dia: 'ta', nombre: 'Remo en polea baja con agarre estrecho', corto: 'Remo polea V',
     series: 3, min: 8, max: 12, rir: '1-2', rirMin: 1, descanso: 120, carga: 'polea-lb',
     musculos: { p: ['dorsal', 'trap-medio'], s: ['redondo', 'delt-post', 'bic-larga', 'braquial', 'lumbar'] },
     foco: 'Espalda · dorsal y espalda media',
@@ -99,7 +99,7 @@ const ejercicios: Ejercicio[] = [
     notaInicial: 'Si la polea está ocupada: la máquina del ejercicio 3 con las asas verticales.'
   }),
   E({
-    id: 'mar-3', dia: 'mar', nombre: 'Remo en máquina con apoyo en el pecho, agarre abierto', corto: 'Remo máquina abierto',
+    id: 'mar-3', dia: 'tb', nombre: 'Remo en máquina con apoyo en el pecho, agarre abierto', corto: 'Remo máquina abierto',
     series: 3, min: 8, max: 12, rir: '1-2', rirMin: 1, descanso: 120, carga: 'polea-lb',
     musculos: { p: ['trap-medio', 'delt-post'], s: ['dorsal', 'infraespinoso', 'braquial'] },
     foco: 'Espalda media · romboides, trapecio medio y hombro posterior',
@@ -110,7 +110,7 @@ const ejercicios: Ejercicio[] = [
     tempo: { sube: 1, baja: 2, pausa: 1 }, anim: 'remo-maquina', busqueda: 'remo máquina apoyo pecho agarre abierto'
   }),
   E({
-    id: 'mar-4', dia: 'mar', nombre: 'Pullover en polea alta', corto: 'Pullover polea',
+    id: 'mar-4', dia: 'tb', nombre: 'Pullover en polea alta', corto: 'Pullover polea',
     series: 3, min: 12, max: 15, rir: '1', rirMin: 1, descanso: 90, carga: 'polea-lb',
     musculos: { p: ['dorsal'], s: ['redondo', 'tri-largo'] },
     foco: 'Espalda · dorsal en estiramiento',
@@ -121,7 +121,7 @@ const ejercicios: Ejercicio[] = [
     tempo: { sube: 1, baja: 2 }, anim: 'pullover', busqueda: 'pullover polea alta dorsal técnica'
   }),
   E({
-    id: 'mar-5', dia: 'mar', nombre: 'Curl en banco inclinado con mancuernas', corto: 'Curl inclinado',
+    id: 'mar-5', dia: 'tb', nombre: 'Curl en banco inclinado con mancuernas', corto: 'Curl inclinado',
     series: 3, min: 8, max: 12, rir: '2', rirMin: 2, descanso: 90, carga: 'mancuerna',
     musculos: { p: ['bic-larga'], s: ['bic-corta', 'braquial'] },
     foco: 'Bíceps · cabeza larga',
@@ -132,8 +132,8 @@ const ejercicios: Ejercicio[] = [
     tempo: { sube: 1, baja: 2 }, anim: 'curl-inclinado', busqueda: 'curl inclinado con mancuernas técnica'
   }),
   E({
-    id: 'mar-6', dia: 'mar', nombre: 'Curl martillo', corto: 'Curl martillo',
-    series: 3, min: 8, max: 12, rir: '2', rirMin: 2, descanso: 90, carga: 'mancuerna',
+    id: 'mar-6', dia: 'br', nombre: 'Curl martillo', corto: 'Curl martillo',
+    series: 3, min: 8, max: 12, rir: '2', rirMin: 2, descanso: 30, carga: 'mancuerna',
     musculos: { p: ['braquial', 'braquiorradial'], s: ['bic-larga'] },
     foco: 'Brazo · braquial y braquiorradial',
     paraTi: 'Grosor del brazo visto de lado y antebrazo.',
@@ -157,8 +157,8 @@ const ejercicios: Ejercicio[] = [
 
   // ───────── JUEVES ─────────
   E({
-    id: 'jue-1', dia: 'jue', nombre: 'Curl predicador con barra Z', corto: 'Predicador Z',
-    series: 4, min: 8, max: 12, rir: '1', rirMin: 1, descanso: 120, carga: 'barra', calentar: true,
+    id: 'jue-1', dia: 'br', nombre: 'Curl predicador con barra Z', corto: 'Predicador Z',
+    series: 4, min: 8, max: 12, rir: '1', rirMin: 1, descanso: 45, carga: 'barra', calentar: true,
     musculos: { p: ['bic-corta'], s: ['braquial', 'bic-larga'] },
     foco: 'Bíceps · cabeza corta',
     paraTi: 'Primero del día de brazo: bíceps fresco y con la máxima carga de la semana.',
@@ -169,7 +169,7 @@ const ejercicios: Ejercicio[] = [
     notaInicial: 'Muñequera en la izquierda.'
   }),
   E({
-    id: 'jue-2', dia: 'jue', nombre: 'Fondos en máquina para tríceps', corto: 'Fondos máquina',
+    id: 'jue-2', dia: 'br', nombre: 'Fondos en máquina para tríceps', corto: 'Fondos máquina',
     series: 4, min: 6, max: 10, rir: '1', rirMin: 1, descanso: 120, carga: 'polea-lb',
     musculos: { p: ['tri-lateral', 'tri-medial'], s: ['tri-largo', 'pec-est', 'delt-ant'] },
     foco: 'Tríceps · cabezas lateral y medial',
@@ -180,8 +180,8 @@ const ejercicios: Ejercicio[] = [
     tempo: { sube: 1, baja: 2 }, anim: 'fondos', busqueda: 'fondos máquina tríceps sentado técnica'
   }),
   E({
-    id: 'jue-3a', dia: 'jue', nombre: 'Curl bayesiano en polea', corto: 'Curl bayesiano',
-    series: 3, min: 10, max: 15, rir: '1', rirMin: 1, descanso: 30, carga: 'polea-kg',
+    id: 'jue-3a', dia: 'br', nombre: 'Curl bayesiano en polea', corto: 'Curl bayesiano',
+    series: 4, min: 10, max: 15, rir: '1', rirMin: 1, descanso: 30, carga: 'polea-kg',
     musculos: { p: ['bic-larga'], s: ['bic-corta', 'braquial'] },
     foco: 'Bíceps · cabeza larga',
     paraTi: 'Bíceps estirado y con tensión constante en todo el recorrido.',
@@ -191,11 +191,11 @@ const ejercicios: Ejercicio[] = [
     tempo: { sube: 1, baja: 2 }, anim: 'bayesiano', busqueda: 'curl bayesiano polea técnica'
   }),
   E({
-    id: 'jue-3b', dia: 'jue', nombre: 'Extensión de tríceps a un brazo por encima de la cabeza', corto: 'Extensión sobre cabeza',
-    series: 3, min: 10, max: 15, rir: '1', rirMin: 1, descanso: 90, carga: 'polea-kg',
+    id: 'jue-3b', dia: 'br', nombre: 'Extensión de tríceps a un brazo por encima de la cabeza', corto: 'Extensión sobre cabeza',
+    series: 4, min: 10, max: 15, rir: '1', rirMin: 1, descanso: 90, carga: 'polea-kg',
     musculos: { p: ['tri-largo'], s: ['tri-lateral', 'tri-medial'] },
     foco: 'Tríceps · cabeza larga',
-    paraTi: 'Segunda dosis de cabeza larga de la semana, la parte que más volumen da al brazo.',
+    paraTi: 'Cabeza larga estirada y un brazo cada vez: la parte que más volumen da al brazo y sin que el fuerte tape al flojo.',
     tecnica: 'De espaldas a la polea baja, codo junto a la cabeza apuntando arriba; estira el brazo y baja la mano por detrás de la cabeza.',
     claves: ['El codo no se abre hacia fuera.', 'Abajo, estiramiento completo.'],
     error: 'Mover el hombro en vez del codo.',
@@ -203,7 +203,7 @@ const ejercicios: Ejercicio[] = [
     notaInicial: 'El 3 y el 12 nov lo hice a dos manos con cuerda.'
   }),
   E({
-    id: 'jue-4a', dia: 'jue', nombre: 'Elevaciones laterales en polea', corto: 'Laterales polea',
+    id: 'jue-4a', dia: 'tb', nombre: 'Elevaciones laterales en polea', corto: 'Laterales polea',
     series: 4, min: 12, max: 15, rir: '0-1', rirMin: 0, descanso: 20, carga: 'polea-kg',
     musculos: { p: ['delt-lat'], s: ['trap-sup'] },
     foco: 'Hombro · deltoides lateral',
@@ -214,7 +214,7 @@ const ejercicios: Ejercicio[] = [
     tempo: { sube: 1, baja: 2 }, anim: 'laterales-polea', busqueda: 'elevación lateral polea un brazo técnica'
   }),
   E({
-    id: 'jue-4b', dia: 'jue', nombre: 'Aperturas invertidas en máquina (pájaros)', corto: 'Pájaros',
+    id: 'jue-4b', dia: 'tb', nombre: 'Aperturas invertidas en máquina (pájaros)', corto: 'Pájaros',
     series: 4, min: 12, max: 15, rir: '0-1', rirMin: 0, descanso: 75, carga: 'polea-kg',
     musculos: { p: ['delt-post'], s: ['trap-medio', 'infraespinoso'] },
     foco: 'Hombro · deltoides posterior',
@@ -240,7 +240,7 @@ const ejercicios: Ejercicio[] = [
 
   // ───────── DOMINGO ─────────
   E({
-    id: 'dom-1a', dia: 'dom', nombre: 'Curl en polea baja con barra Z', corto: 'Curl polea Z',
+    id: 'dom-1a', dia: 'pi', nombre: 'Curl en polea baja con barra Z', corto: 'Curl polea Z',
     series: 3, min: 10, max: 15, rir: '1', rirMin: 1, descanso: 20, carga: 'polea-lb',
     musculos: { p: ['bic-corta', 'bic-larga'], s: ['braquial', 'braquiorradial'] },
     foco: 'Bíceps · las dos cabezas',
@@ -251,7 +251,7 @@ const ejercicios: Ejercicio[] = [
     tempo: { sube: 1, baja: 2 }, anim: 'curl-polea', busqueda: 'curl bíceps polea baja barra z'
   }),
   E({
-    id: 'dom-1b', dia: 'dom', nombre: 'Extensión de tríceps en polea alta con barra en V', corto: 'Extensión barra V',
+    id: 'dom-1b', dia: 'pi', nombre: 'Extensión de tríceps en polea alta con barra en V', corto: 'Extensión barra V',
     series: 3, min: 12, max: 15, rir: '2', rirMin: 2, descanso: 90, carga: 'polea-lb',
     musculos: { p: ['tri-lateral', 'tri-medial'], s: ['tri-largo'] },
     foco: 'Tríceps · cabezas lateral y medial',
@@ -262,7 +262,7 @@ const ejercicios: Ejercicio[] = [
     tempo: { sube: 1, baja: 2 }, anim: 'pushdown', busqueda: 'extensión tríceps polea barra v'
   }),
   E({
-    id: 'dom-2', dia: 'dom', nombre: 'Prensa de piernas', corto: 'Prensa',
+    id: 'dom-2', dia: 'pi', nombre: 'Prensa de piernas', corto: 'Prensa',
     series: 4, min: 8, max: 12, rir: '1-2', rirMin: 1, descanso: 120, carga: 'polea-lb', calentar: true,
     musculos: { p: ['cuad-vl', 'cuad-vm', 'cuad-rf', 'gluteo-mayor'], s: ['aductores', 'isq-semi'] },
     foco: 'Cuádriceps y glúteo mayor',
@@ -273,7 +273,7 @@ const ejercicios: Ejercicio[] = [
     tempo: { sube: 1, baja: 2 }, anim: 'prensa', busqueda: 'prensa de piernas técnica'
   }),
   E({
-    id: 'dom-6a', dia: 'dom', nombre: 'Gemelos en la prensa', corto: 'Gemelos prensa',
+    id: 'dom-6a', dia: 'pi', nombre: 'Gemelos en la prensa', corto: 'Gemelos prensa',
     series: 4, min: 10, max: 15, rir: '1', rirMin: 1, descanso: 120, carga: 'polea-lb',
     musculos: { p: ['gemelo'], s: ['soleo'] },
     foco: 'Gemelo · gastrocnemio',
@@ -285,7 +285,7 @@ const ejercicios: Ejercicio[] = [
     cambio: 'Antes: gemelos de pie al final del día (nunca apuntados).', desde: '2026-11-17'
   }),
   E({
-    id: 'dom-3', dia: 'dom', nombre: 'Curl femoral sentado', corto: 'Femoral sentado',
+    id: 'dom-3', dia: 'pi', nombre: 'Curl femoral sentado', corto: 'Femoral sentado',
     series: 4, min: 10, max: 12, rir: '1', rirMin: 1, descanso: 105, carga: 'polea-lb',
     musculos: { p: ['isq-semi', 'isq-bf'], s: ['gemelo'] },
     foco: 'Isquiotibiales · internos y externos',
@@ -296,7 +296,7 @@ const ejercicios: Ejercicio[] = [
     tempo: { sube: 1, baja: 2, pausa: 1 }, anim: 'femoral', busqueda: 'curl femoral sentado técnica'
   }),
   E({
-    id: 'dom-4', dia: 'dom', nombre: 'Extensión de cuádriceps', corto: 'Extensión cuádriceps',
+    id: 'dom-4', dia: 'pi', nombre: 'Extensión de cuádriceps', corto: 'Extensión cuádriceps',
     series: 3, min: 12, max: 15, rir: '0-1', rirMin: 0, descanso: 90, carga: 'polea-lb',
     musculos: { p: ['cuad-rf', 'cuad-vl', 'cuad-vm'], s: [] },
     foco: 'Cuádriceps · recto femoral y vastos',
@@ -307,7 +307,7 @@ const ejercicios: Ejercicio[] = [
     tempo: { sube: 1, baja: 2, pausa: 1 }, anim: 'extension-cuadriceps', busqueda: 'extensión de cuádriceps máquina técnica'
   }),
   E({
-    id: 'dom-5', dia: 'dom', nombre: 'Aductores en máquina (cerrar piernas)', corto: 'Aductores',
+    id: 'dom-5', dia: 'pi', nombre: 'Aductores en máquina (cerrar piernas)', corto: 'Aductores',
     series: 3, min: 10, max: 15, rir: '1', rirMin: 1, descanso: 20, carga: 'polea-lb',
     musculos: { p: ['aductores'], s: [] },
     foco: 'Aductores · cara interna del muslo',
@@ -318,7 +318,7 @@ const ejercicios: Ejercicio[] = [
     tempo: { sube: 1, baja: 2 }, anim: 'aductores', busqueda: 'máquina aductores técnica'
   }),
   E({
-    id: 'dom-6b', dia: 'dom', nombre: 'Abductores en máquina (abrir piernas)', corto: 'Abductores',
+    id: 'dom-6b', dia: 'pi', nombre: 'Abductores en máquina (abrir piernas)', corto: 'Abductores',
     series: 3, min: 12, max: 15, rir: '0-1', rirMin: 0, descanso: 75, carga: 'polea-lb',
     musculos: { p: ['gluteo-medio'], s: ['gluteo-mayor'] },
     foco: 'Glúteo medio',
@@ -378,15 +378,15 @@ const ejercicios: Ejercicio[] = [
     tempo: { sube: 1, baja: 2 }, anim: 'curl-de-pie', busqueda: 'curl alterno mancuernas supinación'
   }),
   E({
-    id: 'alt-4b', dia: 'alt', nombre: 'Press francés con barra Z', corto: 'Press francés',
-    series: 3, min: 8, max: 12, rir: '2', rirMin: 2, descanso: 90, carga: 'barra',
-    musculos: { p: ['tri-largo', 'tri-medial'], s: ['tri-lateral'] },
-    foco: 'Tríceps · cabezas larga y medial',
-    paraTi: 'Tríceps con barra libre. 2 RIR: los codos lo agradecen.',
-    tecnica: 'Tumbado en banco plano con los brazos un poco inclinados hacia atrás; baja la barra hacia la frente doblando solo el codo.',
-    claves: ['Los codos apuntan al techo, sin abrirse.', 'Muñequera en la izquierda.'],
-    error: 'Abrir los codos y convertirlo en un press.',
-    tempo: { sube: 1, baja: 2 }, anim: 'press-frances', busqueda: 'press francés barra z técnica'
+    id: 'alt-4b', dia: 'alt', nombre: 'Extensión de tríceps en polea alta con cuerda', corto: 'Polea cuerda',
+    series: 3, min: 10, max: 15, rir: '2', rirMin: 2, descanso: 90, carga: 'polea-lb',
+    musculos: { p: ['tri-lateral', 'tri-medial'], s: ['tri-largo'] },
+    foco: 'Tríceps · cabezas lateral y medial',
+    paraTi: 'En lugar del press francés, que no haces. Con la cuerda abres al final y aprietas la herradura.',
+    tecnica: 'Codos pegados al costado y quietos; empuja hacia abajo, abre la cuerda al final y sube hasta 90° sin adelantar los codos.',
+    claves: ['Torso un poco inclinado hacia delante.', 'Pausa de 1 s abajo con la cuerda abierta.'],
+    error: 'Despegar los codos y empujar con el peso del cuerpo.',
+    tempo: { sube: 1, baja: 2, pausa: 1 }, anim: 'pushdown', busqueda: 'extensión tríceps polea alta cuerda técnica'
   })
 ];
 
@@ -492,7 +492,7 @@ const variantes: Record<string, Omit<Variante, 'id'>> = {
     cuando: 'Si no hay mancuernas libres. Es el del domingo.',
     tecnica: 'De pie cerca de la polea y codos pegados al costado; sube hasta el pecho y baja en 2 s.' },
   'alt-4b': { nombre: 'Extensión trasnuca en polea con cuerda', corto: 'Trasnuca cuerda', carga: 'polea-lb', fuente: 'lun-5',
-    cuando: 'Si no hay barra Z o banco libre. Es la del lunes.', tecnica: TEC_TRASNUCA }
+    cuando: 'Si prefieres la cabeza larga o la polea alta está ocupada. Es la del día de brazos.', tecnica: TEC_TRASNUCA }
 };
 for (const e of ejercicios) {
   const v = variantes[e.id];
@@ -501,20 +501,42 @@ for (const e of ejercicios) {
 
 
 const dias: Dia[] = [
-  { id: 'lun', color: 'var(--lun)', nombre: 'Lunes', corto: 'Lun', titulo: 'Pecho · hombro · tríceps', cuentaSemanal: true,
-    bloques: [['lun-1'], ['lun-2'], ['lun-3'], ['lun-4'], ['lun-5'], ['lun-6']] },
-  { id: 'mar', color: 'var(--mar)', nombre: 'Martes', corto: 'Mar', titulo: 'Espalda · bíceps', cuentaSemanal: true,
-    bloques: [['mar-1'], ['mar-2'], ['mar-3'], ['mar-4'], ['mar-5'], ['mar-6']] },
-  { id: 'jue', color: 'var(--jue)', nombre: 'Jueves', corto: 'Jue', titulo: 'Brazos · hombro', cuentaSemanal: true,
-    bloques: [['jue-1'], ['jue-2'], ['jue-3a', 'jue-3b'], ['jue-4a', 'jue-4b']] },
-  { id: 'dom', color: 'var(--dom)', nombre: 'Domingo', corto: 'Dom', titulo: 'Pierna · brazo', cuentaSemanal: true,
+  // Rutina del 16 dic: frecuencia 2 en torso y un día solo de brazo.
+  { id: 'ta', color: 'var(--lun)', nombre: 'Lunes', corto: 'Lun', titulo: 'Torso A · pecho alto y espalda', cuentaSemanal: true,
+    bloques: [['lun-1'], ['mar-1'], ['lun-3'], ['mar-2'], ['lun-4']] },
+  { id: 'br', color: 'var(--mar)', nombre: 'Martes', corto: 'Mar', titulo: 'Brazos · bíceps y tríceps', cuentaSemanal: true,
+    bloques: [['jue-1', 'jue-2'], ['jue-3a', 'jue-3b'], ['mar-6', 'lun-5']] },
+  { id: 'tb', color: 'var(--jue)', nombre: 'Jueves', corto: 'Jue', titulo: 'Torso B · pecho, espalda y hombro', cuentaSemanal: true,
+    bloques: [['lun-2'], ['mar-5'], ['mar-3'], ['mar-4'], ['lun-6'], ['jue-4a', 'jue-4b']] },
+  { id: 'pi', color: 'var(--dom)', nombre: 'Domingo', corto: 'Dom', titulo: 'Pierna · brazo', cuentaSemanal: true,
     bloques: [['dom-1a', 'dom-1b'], ['dom-2', 'dom-6a'], ['dom-3'], ['dom-4'], ['dom-5', 'dom-6b']] },
   { id: 'alt', color: 'var(--alt)', nombre: 'Alternativo', corto: 'Alt', titulo: 'Sin pierna · día de partido', cuentaSemanal: false,
-    bloques: [['alt-1'], ['alt-2'], ['alt-3'], ['alt-4a', 'alt-4b']] }
+    bloques: [['alt-1'], ['alt-2'], ['alt-3'], ['alt-4a', 'alt-4b']] },
+  // Rutina hasta el 15 dic: solo para ver el historial tal como se hizo.
+  { id: 'lun', color: 'var(--lun)', nombre: 'Lunes', corto: 'Lun', titulo: 'Pecho · hombro · tríceps', cuentaSemanal: false, retirado: '2026-12-16',
+    bloques: [['lun-1'], ['lun-2'], ['lun-3'], ['lun-4'], ['lun-5'], ['lun-6']] },
+  { id: 'mar', color: 'var(--mar)', nombre: 'Martes', corto: 'Mar', titulo: 'Espalda · bíceps', cuentaSemanal: false, retirado: '2026-12-16',
+    bloques: [['mar-1'], ['mar-2'], ['mar-3'], ['mar-4'], ['mar-5'], ['mar-6']] },
+  { id: 'jue', color: 'var(--jue)', nombre: 'Jueves', corto: 'Jue', titulo: 'Brazos · hombro', cuentaSemanal: false, retirado: '2026-12-16',
+    bloques: [['jue-1'], ['jue-2'], ['jue-3a', 'jue-3b'], ['jue-4a', 'jue-4b']] },
+  { id: 'dom', color: 'var(--dom)', nombre: 'Domingo', corto: 'Dom', titulo: 'Pierna · brazo', cuentaSemanal: false, retirado: '2026-12-16',
+    bloques: [['dom-1a', 'dom-1b'], ['dom-2', 'dom-6a'], ['dom-3'], ['dom-4'], ['dom-5', 'dom-6b']] }
 ];
 
 
 const cambios: Perfil['cambios'] = [
+  { fecha: '2026-12-16', titulo: 'Rutina nueva: torso A, brazos, torso B y pierna',
+    motivo: 'Pecho, espalda y hombro 2 veces por semana y un día solo de brazo. El brazo ya no llega cansado de pecho o espalda (tu nota: llegabas muy fatigado al tríceps del lunes).' },
+  { fecha: '2026-12-16', titulo: 'Press plano en máquina: primero del jueves y a 4 series',
+    motivo: 'Iba a la baja (15 dic: 47,5×7 y 45×8) porque llegabas tras 4 series de press inclinado. Fresco rinde más y el pecho pasa de 10 a 11 series.' },
+  { fecha: '2026-12-16', titulo: 'Día de brazos en superseries bíceps + tríceps',
+    motivo: '11 series de cada uno en unos 50 min. Alternar músculos opuestos no te quita reps y ahorra descansos. Bayesiano y extensión sobre la cabeza, a 4 series.' },
+  { fecha: '2026-12-16', titulo: 'Curl inclinado tras el press; extensión en polea tras la espalda',
+    motivo: 'Bíceps después de pecho y tríceps después de espalda: cada uno llega sin el cansancio de su día.' },
+  { fecha: '2026-12-16', titulo: 'Alternativo: fuera el press francés',
+    motivo: 'No lo haces. En su lugar, extensión en polea alta con cuerda (o trasnuca con cuerda como variante).' },
+  { fecha: '2026-12-16', titulo: 'Pesos autorregulados',
+    motivo: 'El peso sale de tus 3 últimas sesiones y del orden del día, no solo de la última. Si una serie se te cae del rango, baja; si te sobran reps en todas, sube un escalón.' },
   { fecha: '2026-11-17', titulo: 'Fuera el face pull del martes; pájaros del jueves a 4 series',
     motivo: 'No lo hiciste ninguno de los 4 martes. Los pájaros van en superserie con 4 series de laterales: la 4.ª no añade tiempo.' },
   { fecha: '2026-11-17', titulo: 'Fuera el curl femoral del jueves',
@@ -536,18 +558,21 @@ export const perfil: Perfil = {
   nombre: 'Rodrigo',
   ejercicios,
   dias,
-  ordenSemana: ['lun', 'mar', 'jue', 'dom'],
-  equivalencias: { alt: 'dom' },
+  ordenSemana: ['ta', 'br', 'tb', 'pi'],
+  // El alternativo cuenta como pierna; los días de la rutina anterior, como su equivalente nuevo.
+  equivalencias: { alt: 'pi', lun: 'ta', mar: 'tb', jue: 'br', dom: 'pi' },
   cambios,
   reglas: [
     'Un solo peso para todas las series. Las series por debajo del 75 % del peso máximo cuentan como calentamiento y las reps de las bajadas no cuentan.',
-    'Subes al siguiente escalón cuando la 1.ª serie llega al máximo del rango y la 2.ª se queda a 1. Vuelves a reps mínimo a mínimo+2.',
-    'Si el siguiente peso es un salto grande (más del 10 %) y no llegarías al mínimo, antes sube reps hasta 3 por encima del rango.',
-    'Si la 1.ª queda 3 o más por debajo del mínimo, baja un escalón. Si no, mismo peso y una rep más por serie.',
+    'El peso sale de tus 3 últimas sesiones comparables (55/30/15 %), no solo de la última: un mal día no hunde el plan; dos seguidos, sí lo bajan.',
+    'Cada ejercicio aprende cuánto pierdes de una serie a la siguiente y elige el peso con el que todas caen en el rango, con 1 rep de margen en la última. Quedarse corto pesa el doble que pasarse.',
+    'Orden: −1,5 % por cada serie previa que cansa el mismo músculo (la mitad si es secundario), hasta −15 %. Si cambia el orden, el peso se corrige.',
+    'Subes como mucho un escalón por sesión. Si con tu peso todo entra en el rango, mismo peso y una rep más por serie. Si el siguiente escalón es un salto grande, antes subes reps hasta 3 por encima del rango.',
     'Press inclinado: 1.ª serie pesada (T); la 2.ª con T si la 1.ª llega a 8 (si no, T−2); 3.ª y 4.ª con T−2. La 1.ª sube al hacer 10 limpias.',
-    'Compara solo con sesiones del mismo gimnasio (o sin confirmar).',
-    'Descarga: si en 2 sesiones seguidas bajas en 2 o más ejercicios. Si dos lunes seguidos bajas en los presses, avisa para quitar el tríceps del domingo.'
+    'Poleas y máquinas: compara solo con el mismo gimnasio (o sin confirmar). Mancuernas, barras y peso corporal valen en cualquiera.',
+    'Descarga: si en 2 sesiones seguidas bajas en 2 o más ejercicios. Si dos lunes seguidos bajas en el press inclinado, avisa para quitar el tríceps del domingo.'
   ],
+
   historial: historial as unknown as Sesion[],
   verificacion: { sesiones: 13, series: 244 },
   gimnasios: [
@@ -564,6 +589,6 @@ export const perfil: Perfil = {
   molestias: ['Muñeca izq.', 'Hombro', 'Codo', 'Lumbar', 'Rodilla'],
   destacado: { id: 'lun-1', sub: 'Estancado en 26 kg desde febrero hasta el 9 nov' },
   grupo: { titulo: 'Brazos', ids: ['jue-1', 'mar-5', 'jue-3a', 'mar-6', 'dom-1a', 'jue-2', 'lun-5', 'jue-3b', 'lun-6', 'dom-1b'] },
-  informe: 'Rodrigo, 1,81 m. Objetivo: músculo y fuerza, prioridad brazos. Rutina lun/mar/jue/dom.',
+  informe: 'Rodrigo, 1,81 m. Objetivo: músculo y fuerza, prioridad brazos. Rutina: torso A (lun), brazos (mar), torso B (jue), pierna + brazo (dom).',
   reglaLunes: true
 };

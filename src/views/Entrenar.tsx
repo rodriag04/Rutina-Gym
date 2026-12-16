@@ -1,3 +1,4 @@
+import { fatigaEnDia, fatigaEnSesion } from '../lib/fatiga';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { MapaMuscular } from '../components/MapaMuscular';
 import { Hoja } from '../components/Hoja';
@@ -6,8 +7,9 @@ import { DIAS, PERFIL, bloqueDe, dia as getDia, duracionEstimada, ejercicio, eti
 import { conPesoCorporal } from '../lib/cargas';
 import { avisos, diaSugerido, textoSeries } from '../lib/analisis';
 import {
-  ajustes, borrador, descargaActiva, diaEnPantalla, escalera, medidas, notasEjercicio, nuevoBorrador, pesoCorporal, seriesHechas, sesiones, setBorrador, type Borrador
+  ajustes, borrador, descargaActiva, diaEnPantalla, escalera, medidas, notasEjercicio, nuevoBorrador, pesoCorporal, revisando, revision, seriesHechas, sesiones, setBorrador, type Borrador
 } from '../lib/estado';
+import { ajusteVigente, aplicarAjuste } from '../lib/revision';
 import { fechaCorta, fechaLarga, hoyISO, kg as fkg, lunesDe, mmss } from '../lib/formato';
 import { calentamientoGenerico, e1rm, planificar, repsCon, resolverAlt, type Plan } from '../lib/progresion';
 import { ir } from '../lib/ruta';
@@ -68,12 +70,15 @@ export function Entrenar() {
     const v = new Map<string, Plan>();
     for (const id of d.bloques.flat()) {
       const ex = ejercicio(id)!;
-      const c = { sesiones: base, gym, escalera: escalera(ex.carga), pesoCorporal: pc, descarga };
-      m.set(id, planificar(ex, c));
+      const c = { sesiones: base, gym, escalera: escalera(ex.carga), pesoCorporal: pc, descarga, fatiga: fatigaEnSesion, fatigaHoy: fatigaEnDia(id, diaId) };
+      const p = planificar(ex, c);
+      // La revisión del entrenador manda la próxima vez (después vuelve a mandar el motor).
+      const a = ajusteVigente(id, revision.value, base);
+      m.set(id, a ? aplicarAjuste(p, ex, a, pc) : p);
       if (ex.variante) v.set(id, planVariante(ex, { ...c, escaleraDe: (e: Ejercicio) => escalera(e.carga) }));
     }
     return { m, v };
-  }, [base, gym, diaId, descarga, pc, ajustes.value.escalones]);
+  }, [base, gym, diaId, descarga, pc, ajustes.value.escalones, revision.value]);
 
   /** El ejercicio como se hace hoy: el de la rutina o su variante. */
   const vista = (id: string): Ejercicio => {
@@ -245,6 +250,8 @@ export function Entrenar() {
           {PERFIL.bienvenida.map((t, i) => (i === 0 ? <strong key={i}>{t}</strong> : <p key={i}>{t}</p>))}
         </section>
       )}
+
+      {!b?.editando && <TarjetaRevision enCurso={hechas > 0} />}
 
       {lista.length > 0 && !b?.editando && (
         <section class="avisos">
@@ -484,5 +491,39 @@ function SelectorPeso({ ex, kg, onElegir, onCerrar }: { ex: Ejercicio; kg: numbe
       </form>
       <p class="nota-pie">El cambio se aplica a las series siguientes que no has hecho. Escalones en Ajustes.</p>
     </Hoja>
+  );
+}
+
+/** Lo que dice el entrenador del último día: se ve hasta que empiezas el siguiente. */
+function TarjetaRevision({ enCurso }: { enCurso: boolean }) {
+  const [abierta, setAbierta] = useState(true);
+  const r = revision.value;
+  if (revisando.value) return <p class="revision revision-cargando">Claude está revisando tu sesión…</p>;
+  if (!r || enCurso) return null;
+  const ultima = [...sesiones.value].sort((a, b) => a.guardado.localeCompare(b.guardado)).at(-1);
+  // Solo la revisión del último día guardado.
+  if (ultima && r.sesion && ultima.id !== r.sesion && ultima.guardado > r.creada) return null;
+  const aj = Object.entries(r.ajustes ?? {});
+  return (
+    <section class="revision">
+      <button class="revision-cab" onClick={() => setAbierta(!abierta)} aria-expanded={abierta}>
+        <strong>Revisión · {fechaCorta(r.fecha)}</strong>
+        <span>{r.autor === 'noche' ? 'de anoche' : r.autor === 'chat' ? 'desde el chat' : 'al guardar'}</span>
+      </button>
+      {abierta && (
+        <>
+          <p>{r.texto}</p>
+          {aj.length > 0 && (
+            <ul>
+              {aj.map(([id, a]) => (
+                <li key={id}>
+                  <strong>{ejercicio(id)?.corto ?? id}</strong>: <span class="num">{fkg(a.kg)} kg{a.reps?.length ? ` × ${a.reps.join('/')}` : ''}</span> · {a.motivo}
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+    </section>
   );
 }

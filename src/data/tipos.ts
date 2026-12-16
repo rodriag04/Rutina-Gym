@@ -75,6 +75,8 @@ export interface Dia {
   titulo: string;
   bloques: string[][];
   cuentaSemanal: boolean;
+  /** Día de una rutina anterior: no sale en las pestañas, solo sirve para ver el historial. */
+  retirado?: string;
 }
 
 /** Todo lo que cambia de una persona a otra. Cada perfil se compila como una app aparte. */

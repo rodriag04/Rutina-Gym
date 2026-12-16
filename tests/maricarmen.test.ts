@@ -44,9 +44,15 @@ describe('perfil de Mari Carmen', () => {
     const ctx = { sesiones: [] as Sesion[], gym: 'principal', escalera: esc(ex.carga), pesoCorporal: 65, descarga: false };
     expect(planificar(ex, ctx).decision).toBe('nuevo');
     const s: Sesion = { id: 'x', fecha: '2026-11-24', dia: 'd1', gym: 'principal', notas: '', guardado: '2026-11-24T18:00:00Z', ex: { 'd1-1a': [{ kg: 40, reps: 12 }, { kg: 40, reps: 11 }, { kg: 40, reps: 10 }] } };
+    // 12/11/10: aún no ha completado el rango → mismo peso y una rep más.
     const p = planificar(ex, { ...ctx, sesiones: [s] });
-    expect(p.decision).toBe('subir');
-    expect(p.series[0].kg).toBe(42.5);
+    expect(p.decision).toBe('mantener');
+    expect(p.series.map((x) => x.reps)).toEqual([12, 12, 11]);
+    // 12/12/12: rango completo → sube.
+    const s2: Sesion = { ...s, id: 'y', fecha: '2026-11-27', guardado: '2026-11-27T18:00:00Z', ex: { 'd1-1a': [{ kg: 40, reps: 12 }, { kg: 40, reps: 12 }, { kg: 40, reps: 12 }] } };
+    const q = planificar(ex, { ...ctx, sesiones: [s, s2] });
+    expect(q.decision).toBe('subir');
+    expect(q.series[0].kg).toBe(42.5);
   });
   it('mancuernas ligeras: 4 → 5 kg es un salto del 25 %: antes sube reps hasta 15', () => {
     const ex = porId.get('d2-2')!;

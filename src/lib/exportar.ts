@@ -65,12 +65,14 @@ export function textoSesion(s: Sesion, todas: Sesion[], gyms: Ajustes['gimnasios
   const r = resumenSesion(s, todas);
   const gym = gyms.find((g) => g.id === s.gym)?.nombre;
   const l: string[] = [`*${fechaLarga(s.fecha)} · ${d.titulo}*${gym ? ` · ${gym}` : ''}`];
-  for (const id of d.bloques.flat()) {
-    const ex = ejercicio(id)!;
+  for (const id of new Set([...d.bloques.flat(), ...Object.keys(s.ex)])) {
+    const ex = ejercicio(id);
+    if (!ex) continue;
     const series = s.ex[id];
     const sus = s.sustituto?.[id];
     const nombre = sus ? `${esVariante(id, sus) ? ex.variante!.corto : sus} (en lugar de ${ex.corto})` : ex.corto;
-    l.push(series?.length ? `${et.get(id)}. ${nombre}: ${textoSeries(series)}` : `${et.get(id)}. ${nombre}: —`);
+    const n = et.get(id) ?? '+';
+    l.push(series?.length ? `${n}. ${nombre}: ${textoSeries(series)}` : `${n}. ${nombre}: —`);
   }
   l.push(`Series: ${r.hechas}/${r.previstas}${s.duracionMin ? ` · ${s.duracionMin} min` : ''}`);
   if (r.records.length) l.push(`Récords: ${r.records.map((x) => `${x.ex.corto} ${fkg(x.serie.kg)}×${x.serie.reps}`).join(', ')}`);
@@ -129,8 +131,9 @@ export function informeClaude(d: {
   for (const s of recientes) {
     const gym = d.ajustes.gimnasios.find((g) => g.id === s.gym)?.nombre ?? 'gimnasio sin confirmar';
     l.push(`### ${fechaLarga(s.fecha)} · ${getDia(s.dia).nombre} · ${gym}${s.descarga ? ' · descarga' : ''}`);
-    for (const id of getDia(s.dia).bloques.flat()) {
-      const ex = ejercicio(id)!;
+    for (const id of new Set([...getDia(s.dia).bloques.flat(), ...Object.keys(s.ex)])) {
+      const ex = ejercicio(id);
+      if (!ex) continue;
       const sus = s.sustituto?.[id];
       l.push(`- ${ex.nombre}${sus ? ` → hecho en su lugar: ${nombreSustituto(id, sus)}` : ''}: ${s.ex[id]?.length ? textoSeries(s.ex[id]) : 'sin hacer'}`);
     }

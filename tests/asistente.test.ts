@@ -23,7 +23,7 @@ beforeEach(() => {
 describe('chat: herramientas', () => {
   it('variante sin sesión en curso: crea la de su día y da el peso', async () => {
     const { r, cambios } = await usar('cambiar_ejercicio', { ejercicio: 'mar-1', por: 'variante' });
-    expect(borrador.value?.dia).toBe('mar');
+    expect(borrador.value?.dia).toBe('ta');
     expect(borrador.value?.sustituto).toEqual({ 'mar-1': 'mar-1v' });
     expect(cambios[0]).toMatch(/Jalón ancho → Dominadas/);
     expect(r).toMatch(/Le toca/);
@@ -42,13 +42,13 @@ describe('chat: herramientas', () => {
   it('apunta series en la sesión en curso y las suma con añadir', async () => {
     await usar('apuntar_series', { ejercicio: 'jue-1', series: [{ kg: 35, reps: 12 }, { kg: 35, reps: 11 }] });
     await usar('apuntar_series', { ejercicio: 'jue-1', series: [{ kg: 35, reps: 10 }], anadir: true });
-    expect(borrador.value?.dia).toBe('jue');
+    expect(borrador.value?.dia).toBe('br');
     expect(borrador.value?.ex['jue-1']).toEqual([{ kg: 35, reps: 12 }, { kg: 35, reps: 11 }, { kg: 35, reps: 10 }]);
   });
 
   it('no mezcla días: ejercicio de otro día con sesión en curso', async () => {
     await usar('apuntar_series', { ejercicio: 'jue-1', series: [{ kg: 35, reps: 12 }] });
-    await expect(usar('cambiar_ejercicio', { ejercicio: 'mar-1', por: 'variante' })).rejects.toThrow(/jueves/);
+    await expect(usar('cambiar_ejercicio', { ejercicio: 'mar-1', por: 'variante' })).rejects.toThrow(/martes/);
   });
 
   it('rechaza ids que no existen o retirados', async () => {

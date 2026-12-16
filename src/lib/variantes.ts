@@ -99,11 +99,12 @@ export function planVariante(ex: Ejercicio, ctx: ContextoPlan & { escaleraDe: (e
 
   // 1. Ya la has hecho: sus sesiones mandan.
   const propias = sesionesVariante(ex, ctx.sesiones);
-  if (propias.length) return planificar(exV, { ...ctx, sesiones: propias, escalera: esc });
+  // El orden de la variante no se sigue (sus sesiones van con otro id): sin corrección por cansancio.
+  if (propias.length) return planificar(exV, { ...ctx, sesiones: propias, escalera: esc, fatiga: undefined, fatigaHoy: undefined });
 
   // 2. Primera vez: desde la fuente.
   const fuente = (v.fuente && ejercicio(v.fuente)) || ex;
-  const pf = planificar(fuente, { ...ctx, descarga: false, escalera: ctx.escaleraDe(fuente) });
+  const pf = planificar(fuente, { ...ctx, descarga: false, escalera: ctx.escaleraDe(fuente), ...(fuente.id === ex.id ? {} : { fatigaHoy: undefined }) });
   if (pf.decision === 'nuevo' || !pf.series.length) {
     return {
       series: Array.from({ length: exV.series }, () => ({ kg: 0, reps: Math.round((exV.min + exV.max) / 2) })),

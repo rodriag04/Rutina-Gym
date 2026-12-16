@@ -1,3 +1,4 @@
+import { fatigaEnDia, fatigaEnSesion } from './fatiga';
 import { DIAS, PERFIL, dia as getDia, ejercicio, type DiaId, type Ejercicio } from '../data/rutina';
 import { diaSugerido, textoSeries } from './analisis';
 import {
@@ -12,20 +13,24 @@ import {
   notasEjercicio,
   nuevoBorrador,
   pesoCorporal,
+  revisando,
+  revision,
   seriesHechas,
   sesiones,
   setBorrador,
   setDiario,
   setMedidas,
   setNota,
+  setRevision,
   type Borrador
 } from './estado';
+import { PROMPT_REVISION, REGLAS_FIJAS, ajusteVigente, contextoRevision, leerRevision } from './revision';
 import { db } from './db';
 import { informeClaude } from './exportar';
 import { fechaLarga, hoyISO, kg as fkg, uid } from './formato';
 import { capacidad } from './nube';
 import { ordenarSesiones, planificar, type Plan } from './progresion';
-import type { EntradaDiario, Medida, Serie, Sesion } from './tipos';
+import type { EntradaDiario, Medida, Revision, Serie, Sesion } from './tipos';
 import { comoVariante, esVariante, nombreSustituto, planVariante, sesionesVariante } from './variantes';
 
 // El entrenador dentro de la app (solo en la versión de Claude): Claude recibe el estado de la
@@ -62,7 +67,16 @@ const seriesTxt = (l: { kg: number; reps: number }[]) => l.map((s) => `${fkg(s.k
 /** Plan de hoy de un ejercicio, con su variante si toca. */
 function planDe(ex: Ejercicio, b: Borrador | null): { plan: Plan; ex: Ejercicio } {
   const base = sesiones.value.filter((s) => s.id !== b?.editando && (!b || s.fecha <= b.fecha));
-  const ctx = { sesiones: base, gym: b?.gym ?? ajustes.value.gymPorDefecto, escalera: escalera(ex.carga), pesoCorporal: pesoCorporal.value, descarga: b?.descarga ?? descargaActiva() };
+  const diaHoy = b && enDia(b.dia, ex.id) ? b.dia : ex.dia;
+  const ctx = {
+    sesiones: base,
+    gym: b?.gym ?? ajustes.value.gymPorDefecto,
+    escalera: escalera(ex.carga),
+    pesoCorporal: pesoCorporal.value,
+    descarga: b?.descarga ?? descargaActiva(),
+    fatiga: fatigaEnSesion,
+    fatigaHoy: fatigaEnDia(ex.id, diaHoy)
+  };
   if (ex.variante && esVariante(ex.id, b?.sustituto?.[ex.id])) {
     return { plan: planVariante(ex, { ...ctx, escaleraDe: (e) => escalera(e.carga) }), ex: comoVariante(ex) };
   }
@@ -115,8 +129,8 @@ export function instrucciones(): string {
     '',
     'Cómo hablarle: español de España, frases cortas, al grano, datos concretos antes que adjetivos. Si pide una decisión, una sola recomendación. Nada de lenguaje de anuncio. Sin tablas: el móvil es estrecho. Actúa como entrenador con experiencia: si algo afecta a la rutina (orden, fatiga, molestias, músculos sin trabajar), dilo con el motivo en una línea.',
     '',
-    'Quién es: 21 años, 1,81 m, ~72 kg, casi 3 años entrenando. Gimnasio principal Basic-Fit Sevilla. Objetivo: músculo y fuerza; prioridad brazos. 4 días (lunes, martes, jueves, domingo), ~1h15. El alternativo sustituye al domingo cuando hay partido.',
-    'Reglas fijas (no las cambies ni propongas cambiarlas sin que lo pida): el press inclinado con mancuernas y el jalón al pecho se quedan siempre; press de banca solo en máquina y plano; nada de sentadillas, peso muerto ni hiperextensiones (bisagra de cadera vetada); muñeca izquierda regular, con muñequera va bien. La alimentación va en su otra app (Comidas): aquí no.',
+    'Quién es: 21 años, 1,81 m, ~72 kg, casi 3 años entrenando. Gimnasio principal Basic-Fit Luis Montoto (Sevilla). Objetivo: músculo y fuerza; prioridad brazos. 4 días desde el 16 dic: torso A (lunes), brazos (martes), torso B (jueves), pierna + brazo (domingo), ~1h15. El alternativo sustituye a la pierna cuando hay partido.',
+    REGLAS_FIJAS,
     `Reglas de progresión de la app: ${PERFIL.reglas.join(' ')}`,
     'Pesos en poleas y máquinas: no son comparables entre gimnasios ni entre máquinas distintas.',
     '',
@@ -126,12 +140,14 @@ export function instrucciones(): string {
     '- Molestias, sensaciones o correcciones: nota (de hoy o fija) o anotar_diario. Medidas (peso, brazo, cintura): guardar_medida.',
     '- Si cambia de gimnasio: cambiar_gimnasio. Si quiere empezar otro día de la rutina: empezar_dia.',
     '- Preguntas: contesta con los datos de abajo; para el historial de un ejercicio, ver_ejercicio. No inventes pesos ni registros.',
+    '- Si dice que un peso le cuesta demasiado o le sobra, o algo que el motor no puede saber (dolor, sin compañero para subir las mancuernas, máquina distinta): ajustar_peso para la próxima vez de ese ejercicio, con el motivo. Lo normal (reps que salen o no) ya lo ajusta el motor solo con lo que apunta.',
     '- La sesión la guarda él con "Terminar" en la pestaña Entrenar. Tú no cambias la rutina (ejercicios, series, rangos): si hace falta, recomiéndalo y dile que lo pida en Claude Code.',
     '- Ids de ejercicio: solo los de la lista. Fechas en formato AAAA-MM-DD.',
     '',
     `Gimnasios: ${gyms}.`,
     '',
     ...sesion.filter(Boolean),
+    ...textoRevision(),
     '',
     'RUTINA (id · ejercicio · series × reps · variante)',
     ...rutina(),
@@ -139,6 +155,42 @@ export function instrucciones(): string {
     'INFORME DE LA APP',
     informeClaude({ sesiones: sesiones.value, diario: diario.value, medidas: medidas.value, notasEjercicio: notasEjercicio.value, ajustes: ajustes.value }).replace(/\n¿Qué cambiarías\?$/, '')
   ].join('\n');
+}
+
+
+function textoRevision(): string[] {
+  const r = revision.value;
+  if (!r) return [];
+  const aj = Object.entries(r.ajustes ?? {}).filter(([id]) => ajusteVigente(id, r, sesiones.value));
+  return [
+    '',
+    `ÚLTIMA REVISIÓN (${r.fecha}, ${r.autor}): ${r.texto}`,
+    ...aj.map(([id, a]) => `Ajuste vigente para la próxima vez: ${ejercicio(id)?.corto} (${id}) ${fkg(a.kg)} kg${a.reps ? ` × ${a.reps.join('/')}` : ''} · ${a.motivo}`)
+  ];
+}
+
+/** Al guardar una sesión dentro de Claude: Claude la revisa y deja texto y, si hace falta, ajustes de peso. */
+export async function revisarAlGuardar(s: Sesion) {
+  const sample = await usarSample();
+  if (!sample) return;
+  revisando.value = true;
+  try {
+    const ctx = contextoRevision(s, sesiones.value, {
+      gym: s.gym ?? ajustes.value.gymPorDefecto,
+      pesoCorporal: pesoCorporal.value,
+      descarga: false,
+      escalera: (e) => escalera(e.carga)
+    });
+    const fijas = Object.entries(notasEjercicio.value).filter(([id, t]) => t && s.ex[id]).map(([id, t]) => `${id}: ${t}`);
+    const { text } = await sample(
+      [PROMPT_REVISION, REGLAS_FIJAS, fijas.length ? `Correcciones fijas por ejercicio:\n${fijas.join('\n')}` : '', ctx].filter(Boolean).join('\n\n')
+    );
+    await setRevision(leerRevision(text, s, 'app'));
+  } catch (e) {
+    console.warn('No se pudo revisar la sesión', e);
+  } finally {
+    revisando.value = false;
+  }
 }
 
 // ── Deshacer ──
@@ -373,6 +425,8 @@ export function herramientas(cambios: string[], alCambiar: () => void): Herramie
             escalera: escalera(ex.variante.carga),
             pesoCorporal: pesoCorporal.value,
             descarga: false,
+            fatiga: fatigaEnSesion,
+            fatigaHoy: fatigaEnDia(ex.id, ex.dia),
             escaleraDe: (e) => escalera(e.carga)
           });
           l.push(`Variante: ${ex.variante.nombre} (${ex.variante.cuando}). Le tocaría ${pv.decision === 'nuevo' ? 'elegir peso' : seriesTxt(pv.series)}. Veces hecha: ${sesionesVariante(ex, sesiones.value).length}.`);
@@ -411,6 +465,34 @@ export function herramientas(cambios: string[], alCambiar: () => void): Herramie
         await setMedidas([...medidas.value.filter((x) => x.fecha !== fecha), { ...prev, ...m }]);
         const t = [m.peso && `peso ${fkg(m.peso)} kg`, m.brazo && `brazo ${fkg(m.brazo)} cm`, m.cintura && `cintura ${fkg(m.cintura)} cm`].filter(Boolean).join(', ');
         return hecho(`${t} (${cuando(fecha)})`);
+      }
+    },
+    {
+      name: 'ajustar_peso',
+      description:
+        'Fija el peso (y opcionalmente las reps por serie) de la PRÓXIMA vez que haga un ejercicio, por algo que el motor no sabe: le cuesta demasiado, le sobra, dolor, sin compañero... Después vuelve a mandar el motor. kg = 0 y reps vacías quita el ajuste.',
+      inputSchema: {
+        type: 'object',
+        properties: { ejercicio: { type: 'string' }, kg: { type: 'number' }, reps: { type: 'array', items: { type: 'number' } }, motivo: { type: 'string' } },
+        required: ['ejercicio', 'kg', 'motivo']
+      },
+      async execute(i) {
+        const ex = exDe(i.ejercicio);
+        const motivo = String(i.motivo ?? '').trim().slice(0, 200) || 'pedido en el chat';
+        const r0 = revision.value;
+        const ultima = [...sesiones.value].sort((a, b) => a.guardado.localeCompare(b.guardado)).at(-1);
+        const vigente = r0 && (!ultima || ultima.guardado <= r0.creada);
+        const base: Revision = vigente ? { ...r0!, ajustes: { ...(r0!.ajustes ?? {}) } } : { fecha: hoyISO(), texto: 'Ajustes pedidos en el chat.', autor: 'chat', creada: new Date().toISOString(), ajustes: {} };
+        if (!(num(i.kg) > 0) && !(Array.isArray(i.reps) && i.reps.length)) {
+          delete base.ajustes![ex.id];
+          await setRevision(base);
+          return hecho(`${ex.corto}: sin ajuste, manda el motor`);
+        }
+        const kg = escalera(ex.carga).ajustar(num(i.kg));
+        const reps = Array.isArray(i.reps) ? i.reps.map(num).filter((n) => Number.isInteger(n) && n > 0 && n < 50) : [];
+        base.ajustes![ex.id] = { kg, reps: reps.length ? reps : undefined, motivo };
+        await setRevision(base);
+        return hecho(`${ex.corto}: la próxima vez ${fkg(kg)} kg${reps.length ? ` × ${reps.join('/')}` : ''} (${motivo})`);
       }
     },
     {

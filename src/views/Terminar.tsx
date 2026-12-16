@@ -3,6 +3,7 @@ import { Hoja } from '../components/Hoja';
 import { IcoCompartir, IcoCopiar } from '../components/Iconos';
 import { PERFIL, dia as getDia } from '../data/rutina';
 import { resumenSesion } from '../lib/analisis';
+import { revisarAlGuardar } from '../lib/asistente';
 import { ajustes, guardarSesion, sesionDesde, sesiones, setBorrador, type Borrador } from '../lib/estado';
 import { compartir, copiar, textoSesion } from '../lib/exportar';
 import { kg as fkg } from '../lib/formato';
@@ -39,6 +40,8 @@ export function Terminar({ b, onCerrar, onGuardado }: { b: Borrador; onCerrar: (
     await setBorrador(null);
     mantenerPantalla(false);
     setGuardada(s);
+    // Dentro de Claude: el entrenador revisa el día y ajusta lo que el motor no sabe (sin esperar).
+    if (__CLAUDE__ && !b.editando) void revisarAlGuardar(s);
   }
 
   if (guardada) {

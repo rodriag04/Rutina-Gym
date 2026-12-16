@@ -53,11 +53,12 @@ describe('press inclinado (serie pesada)', () => {
 });
 
 describe('series rectas', () => {
-  it('predicador 35×12,10,9 → mantiene 35 y 12/11/10/10', () => {
+  it('predicador 35×12,10,9 → mantiene 35 y una rep más; la 4.ª (nunca hecha) sale de su caída', () => {
     const p = plan('jue-1');
     expect(p.decision).toBe('mantener');
     expect(p.series.map((s) => s.kg)).toEqual([35, 35, 35, 35]);
-    expect(p.series.map((s) => s.reps)).toEqual([12, 11, 10, 10]);
+    expect(p.series.slice(0, 3).map((s) => s.reps)).toEqual([12, 11, 10]);
+    expect(p.series[3].reps).toBeGreaterThanOrEqual(8);
   });
   it('fondos 50×12,10 → sube un escalón', () => {
     const p = plan('jue-2');
@@ -117,21 +118,23 @@ describe('series rectas', () => {
 describe('análisis', () => {
   it('series semanales previstas', () => {
     const z = Object.fromEntries(seriesSemana(sesiones, '2026-11-16').map((x) => [x.id, x.previstas]));
-    expect(z.biceps).toBe(16);
-    expect(z.triceps).toBe(16);
-    expect(z.pecho).toBe(10);
+    // Rutina del 16 dic: torso A, brazos, torso B, pierna.
+    expect(z.biceps).toBe(17);
+    expect(z.triceps).toBe(17);
+    expect(z.pecho).toBe(11);
     expect(z.dorsal).toBe(10);
     expect(z.lateral).toBe(8);
     expect(z.posterior).toBe(7);
     expect(z.isquios).toBe(4);
   });
-  it('día sugerido el 17 nov tras lunes y martes → jueves', () => {
-    expect(diaSugerido(sesiones, '2026-11-17')).toBe('jue');
-    expect(diaSugerido(sesiones, '2026-11-23')).toBe('lun');
+  it('día sugerido: los días antiguos cuentan como su equivalente nuevo', () => {
+    // 16 nov (lunes antiguo = torso A) y 17 nov (martes antiguo = torso B) → toca brazos.
+    expect(diaSugerido(sesiones, '2026-11-17')).toBe('br');
+    expect(diaSugerido(sesiones, '2026-11-23')).toBe('ta');
   });
   it('detecta el domingo 15 nov sin guardar', () => {
     const h = huecos(sesiones, '2026-11-17');
-    expect(h.find((x) => x.semana === '2026-11-09')?.faltan).toEqual(['dom']);
+    expect(h.find((x) => x.semana === '2026-11-09')?.faltan).toEqual(['pi']);
   });
   it('resumen de sesión: récords y pirámides', () => {
     const s = sesiones.find((x) => x.fecha === '2026-11-17')!;

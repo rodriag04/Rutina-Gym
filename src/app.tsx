@@ -4,7 +4,7 @@ import { dia as getDia } from './data/rutina';
 import { diaSugerido } from './lib/analisis';
 import { hoyISO } from './lib/formato';
 import { errorGuardado } from './lib/db';
-import { borrador, cargado, diaEnPantalla, seriesHechas, sesiones } from './lib/estado';
+import { borrador, cargado, diaEnPantalla, seriesHechas, sesiones, sincronizando } from './lib/estado';
 import { ir, ruta } from './lib/ruta';
 import { Ajustes } from './views/Ajustes';
 import { Chat } from './views/Chat';
@@ -32,6 +32,11 @@ export function App({ actualizar }: { actualizar?: () => void }) {
   const diaTab = diaEnPantalla.value ?? borrador.value?.dia ?? diaSugerido(sesiones.value, hoyISO());
   return (
     <>
+      {sincronizando.value && (
+        <div class="sincro" aria-live="polite">
+          <span>Sincronizando con Claude…</span>
+        </div>
+      )}
       <main class="principal">
         {errorGuardado.value && <p class="aviso-nube">{errorGuardado.value}</p>}
         {r.v === 'entrenar' && <Entrenar />}

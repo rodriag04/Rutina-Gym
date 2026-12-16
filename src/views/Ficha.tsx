@@ -1,3 +1,4 @@
+import { fatigaEnDia, fatigaEnSesion } from '../lib/fatiga';
 import { useState } from 'preact/hooks';
 import { Animacion } from '../components/Animacion';
 import { Grafica } from '../components/Grafica';
@@ -35,6 +36,8 @@ export function Ficha({ id }: { id: string }) {
         escalera: escalera(v.carga),
         pesoCorporal: pc,
         descarga: false,
+        fatiga: fatigaEnSesion,
+        fatigaHoy: fatigaEnDia(ex.id, ex.dia),
         escaleraDe: (e) => escalera(e.carga)
       })
     : null;

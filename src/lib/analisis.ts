@@ -86,7 +86,7 @@ export function avisos(sesiones: Sesion[], hoy: string, extra: { ultimaCopia?: s
   }
 
   // 2. Dos lunes seguidos bajando en los presses → quitar el tríceps del domingo.
-  const lunes = ord.filter((s) => s.dia === 'lun');
+  const lunes = ord.filter((s) => equivalente(s.dia) === (PERFIL.ordenSemana[0] ?? 'lun'));
   if (PERFIL.reglaLunes && lunes.length >= 3) {
     const [a, b, c] = lunes.slice(-3);
     const bajaPress = (x: Sesion, y: Sesion) => {
