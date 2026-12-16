@@ -89,8 +89,10 @@ describe('variantes: cálculo', () => {
     expect(p.series).toHaveLength(2);
   });
 
-  it('sin registros en la fuente → nuevo', () => {
-    expect(planVariante(ejercicio('alt-3')!, ctx()).decision).toBe('nuevo');
+  it('sin registros en la fuente → nuevo; con estimarDe, sale del otro ejercicio', () => {
+    expect(planVariante(ejercicio('alt-3')!, { ...ctx(), sesiones: [] }).decision).toBe('nuevo');
+    const p = planVariante(ejercicio('alt-3')!, ctx());
+    expect(p.series[0].kg).toBeGreaterThan(0);
   });
 
   it('nombre de lo hecho en su lugar', () => {

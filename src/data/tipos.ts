@@ -57,6 +57,8 @@ export interface Ejercicio {
   referencia?: string;
   /** Series de referencia cuando no hay registros (p. ej. dominadas apuntadas solo en notas). */
   refInicial?: { fecha: string; series: { kg: number; reps: number }[] };
+  /** Sin registros: peso de la primera vez = 1RM de otro ejercicio tuyo × factor. */
+  estimarDe?: { id: string; factor: number };
   notaInicial?: string;
   retirado?: { fecha: string; motivo: string };
   cambio?: string;

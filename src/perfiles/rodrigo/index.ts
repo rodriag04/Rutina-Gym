@@ -356,11 +356,12 @@ const ejercicios: Ejercicio[] = [
     cambio: 'Antes: remo con barra agarre supino, de pie e inclinado (bisagra con carga, la tienes vetada).'
   }),
   E({
-    id: 'alt-3', dia: 'alt', nombre: 'Press militar con mancuernas sentado', corto: 'Press militar',
+    id: 'alt-3', dia: 'br', nombre: 'Press militar con mancuernas sentado', corto: 'Press militar',
     series: 3, min: 8, max: 12, rir: '2', rirMin: 2, descanso: 120, carga: 'mancuerna',
+    estimarDe: { id: 'lun-1', factor: 0.75 },
     musculos: { p: ['delt-ant'], s: ['delt-lat', 'tri-lateral', 'tri-medial', 'trap-sup'] },
     foco: 'Hombro · deltoides anterior y lateral',
-    paraTi: 'Solo en el día alternativo. El resto de la semana el hombro va con laterales.',
+    paraTi: 'Abre el día de brazos con el hombro fresco. A 2 RIR, sin llegar al fallo: así el tríceps llega casi entero a los fondos.',
     tecnica: 'Respaldo casi vertical y mancuernas a la altura de las orejas; empuja hacia arriba sin chocarlas.',
     claves: ['Codos un poco por delante del cuerpo.', 'Sin arquear la zona lumbar.'],
     error: 'Bajar solo hasta la frente: recorrido a medias.',
@@ -504,14 +505,14 @@ const dias: Dia[] = [
   // Rutina del 16 dic: frecuencia 2 en torso y un día solo de brazo.
   { id: 'ta', color: 'var(--lun)', nombre: 'Lunes', corto: 'Lun', titulo: 'Torso A · pecho alto y espalda', cuentaSemanal: true,
     bloques: [['lun-1'], ['mar-1'], ['lun-3'], ['mar-2'], ['lun-4']] },
-  { id: 'br', color: 'var(--mar)', nombre: 'Martes', corto: 'Mar', titulo: 'Brazos · bíceps y tríceps', cuentaSemanal: true,
-    bloques: [['jue-1', 'jue-2'], ['jue-3a', 'jue-3b'], ['mar-6', 'lun-5']] },
+  { id: 'br', color: 'var(--mar)', nombre: 'Martes', corto: 'Mar', titulo: 'Brazos · hombro, bíceps y tríceps', cuentaSemanal: true,
+    bloques: [['alt-3'], ['jue-1', 'jue-2'], ['jue-3a', 'jue-3b'], ['mar-6', 'lun-5']] },
   { id: 'tb', color: 'var(--jue)', nombre: 'Jueves', corto: 'Jue', titulo: 'Torso B · pecho, espalda y hombro', cuentaSemanal: true,
     bloques: [['lun-2'], ['mar-5'], ['mar-3'], ['mar-4'], ['lun-6'], ['jue-4a', 'jue-4b']] },
   { id: 'pi', color: 'var(--dom)', nombre: 'Domingo', corto: 'Dom', titulo: 'Pierna · brazo', cuentaSemanal: true,
     bloques: [['dom-1a', 'dom-1b'], ['dom-2', 'dom-6a'], ['dom-3'], ['dom-4'], ['dom-5', 'dom-6b']] },
   { id: 'alt', color: 'var(--alt)', nombre: 'Alternativo', corto: 'Alt', titulo: 'Sin pierna · día de partido', cuentaSemanal: false,
-    bloques: [['alt-1'], ['alt-2'], ['alt-3'], ['alt-4a', 'alt-4b']] },
+    bloques: [['alt-1'], ['alt-2'], ['alt-4a', 'alt-4b']] },
   // Rutina hasta el 15 dic: solo para ver el historial tal como se hizo.
   { id: 'lun', color: 'var(--lun)', nombre: 'Lunes', corto: 'Lun', titulo: 'Pecho · hombro · tríceps', cuentaSemanal: false, retirado: '2026-12-16',
     bloques: [['lun-1'], ['lun-2'], ['lun-3'], ['lun-4'], ['lun-5'], ['lun-6']] },
@@ -525,6 +526,8 @@ const dias: Dia[] = [
 
 
 const cambios: Perfil['cambios'] = [
+  { fecha: '2026-12-16', titulo: 'Press militar al principio del día de brazos',
+    motivo: 'Lo pediste tú. El martes es el día más corto (52 → 62 min); en el lunes pasaría de 1 h 15. Va a 2 RIR y 3 series para que el tríceps llegue casi entero a los fondos; la app descuenta ese cansancio en sus pesos. Sale del alternativo.' },
   { fecha: '2026-12-16', titulo: 'Rutina nueva: torso A, brazos, torso B y pierna',
     motivo: 'Pecho, espalda y hombro 2 veces por semana y un día solo de brazo. El brazo ya no llega cansado de pecho o espalda (tu nota: llegabas muy fatigado al tríceps del lunes).' },
   { fecha: '2026-12-16', titulo: 'Press plano en máquina: primero del jueves y a 4 series',

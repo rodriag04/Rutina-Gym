@@ -1,4 +1,4 @@
-import type { Carga, Ejercicio } from '../data/rutina';
+import { ejercicio, type Carga, type Ejercicio } from '../data/rutina';
 import { conPesoCorporal, Escalera } from './cargas';
 import { kg as fkg } from './formato';
 import type { Serie, Sesion } from './tipos';
@@ -111,6 +111,32 @@ function pesoModa(series: Serie[]): number {
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
+/**
+  Primera vez de un ejercicio con `estimarDe`: 1RM de la última sesión del otro ejercicio × factor
+  × cansancio de hoy por el orden. Peso del escalón por debajo, para empezar con margen.
+*/
+function estimarPrimeraVez(ex: Ejercicio, ctx: ContextoPlan): Plan | null {
+  const e = ex.estimarDe;
+  const f = e && ejercicio(e.id);
+  if (!e || !f || conPesoCorporal(f.carga) || conPesoCorporal(ex.carga)) return null;
+  const s = ordenarSesiones(ctx.sesiones.filter((x) => x.ex[f.id]?.length && !x.sustituto?.[f.id])).at(-1);
+  const sets = s ? limpias(s.ex[f.id], f) : [];
+  if (!s || !sets.length) return null;
+  const rm = Math.max(...sets.map((x) => e1rm(x.kg, x.reps))) * e.factor * (ctx.fatigaHoy ?? 1);
+  const objetivo = Math.min(ex.max, ex.min + 2);
+  const bruto = rm / (1 + (objetivo + ex.rirMin) / 30);
+  const aj = ctx.escalera.ajustar(bruto);
+  const kg = aj > bruto + 0.01 ? ctx.escalera.anterior(aj) : aj;
+  const mejor = sets.reduce((a, x) => (e1rm(x.kg, x.reps) > e1rm(a.kg, a.reps) ? x : a));
+  return {
+    series: Array.from({ length: ex.series }, (_, i) => ({ kg, reps: clamp(objetivo - i, ex.min, ex.max) })),
+    decision: 'estimado',
+    fuente: f.corto,
+    ref: { fecha: s.fecha, gym: s.gym, series: s.ex[f.id] },
+    motivo: `Primera vez: sale de tu ${f.corto} (${fkg(mejor.kg)} × ${mejor.reps}). Si la 1.ª serie te sobra o te falta, ajusta el peso y desde la próxima calcula con lo tuyo.`
+  };
+}
+
 export function planificar(ex: Ejercicio, ctx: ContextoPlan): Plan {
   const carga = (k: number) => (conPesoCorporal(ex.carga) ? ctx.pesoCorporal + k : k);
   const rmDe = (s: Serie) => e1rm(carga(s.kg), s.reps);
@@ -130,6 +156,8 @@ export function planificar(ex: Ejercicio, ctx: ContextoPlan): Plan {
   }
 
   if (!refSeries || !refSeries.length) {
+    const est = estimarPrimeraVez(ex, ctx);
+    if (est) return est;
     return {
       series: Array.from({ length: ex.series }, () => ({ kg: 0, reps: Math.round((ex.min + ex.max) / 2) })),
       decision: 'nuevo',

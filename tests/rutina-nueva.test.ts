@@ -36,6 +36,18 @@ describe('rutina del 16 dic', () => {
     expect(EJERCICIOS.some((e) => !e.retirado && /franc/i.test(e.nombre))).toBe(false);
     expect(dia('tb').bloques[0]).toEqual(['lun-2']);
   });
+  it('press militar abre el día de brazos y sale del alternativo', () => {
+    expect(dia('br').bloques[0]).toEqual(['alt-3']);
+    expect(dia('alt').bloques.flat()).not.toContain('alt-3');
+  });
+  it('press militar sin registros: peso estimado del press inclinado, a 2 RIR', () => {
+    const s = ses('2026-12-15', 'ta', { 'lun-1': [[26, 10], [26, 9], [26, 9], [26, 8]] });
+    const p = planificar(ex('alt-3'), ctx('alt-3', [s], { fatigaHoy: fatigaEnDia('alt-3', 'br') }));
+    expect(p.decision).toBe('estimado');
+    expect(p.series.map((x) => x.kg)).toEqual([18, 18, 18]);
+    expect(p.series.map((x) => x.reps)).toEqual([10, 9, 8]);
+    expect(planificar(ex('alt-3'), ctx('alt-3', [])).decision).toBe('nuevo');
+  });
   it('ningún día pasa de 1 h 15', () => {
     for (const d of DIAS) expect(duracionEstimada(d.id), d.id).toBeLessThanOrEqual(75);
   });
@@ -55,7 +67,8 @@ describe('cansancio por orden', () => {
     expect(fatigaEnDia('lun-2', 'lun')).toBeLessThan(0.95);
   });
   it('la pareja de superserie no cansa', () => {
-    expect(fatigaEnDia('jue-2', 'br')).toBe(1);
+    // Solo cuenta el press militar previo (3 series, tríceps secundario), no el predicador de su pareja.
+    expect(fatigaEnDia('jue-2', 'br')).toBeCloseTo(1 - 0.015 * 1.5, 4);
     const s = ses('2026-12-10', 'jue', { 'jue-1': [[38.5, 10], [38.5, 9]], 'jue-2': [[70.5, 8], [70.5, 8]] });
     expect(fatigaEnSesion('jue-2', s)).toBe(1);
   });
