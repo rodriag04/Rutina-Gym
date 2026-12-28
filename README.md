@@ -13,16 +13,16 @@ Cada persona tiene su propia app (rutina, textos, icono y datos aparte), compila
 
 ## Qué hace
 
-- **Entrenar**: elige el día que toca (el primero pendiente de la semana). Cada serie sale con el peso y las reps calculados. Un toque en el círculo = serie hecha con esas reps; luego ajustas con − / +. Arranca el descanso del ejercicio con pitido al acabar.
+- **Entrenar**: elige el día que toca (el primero pendiente de la semana). Se ve un ejercicio abierto (figura, peso y reps de cada serie) y los demás en una línea. Un toque en el círculo = serie hecha con esas reps; luego ajustas con − / +. Arranca el descanso del ejercicio con pitido al acabar. *Detalles* abre objetivo, técnica, última vez y por qué ese peso.
 - **Un gimnasio, sus pesos**: arriba a la derecha eliges dónde estás. Cada gimnasio tiene sus escalones y sus máquinas sin kg, que se apuntan por agujeros. Si en ese gimnasio siempre haces la variante de un ejercicio, sale ya puesta.
-- **Contar lo que pasa**: *Contar a Claude* en cada ejercicio (sin ayuda, sin fuerzas, molestia, otra máquina, no pone kg). Un día marcado que sale peor no baja el peso del siguiente. Fuera de Claude, el mismo botón se llama *Algo ha cambiado* y guarda la marca y la nota.
-- **Variante de cada ejercicio**: el botón *Variante* cambia el ejercicio por otro que trabaja lo mismo en otra máquina (p. ej. press inclinado en máquina si no hay banco). La primera vez el peso sale del ejercicio de la rutina (1RM estimado × factor) o de otro ejercicio tuyo del mismo músculo; luego, de su propio historial. Sus series se guardan con la marca *hecho en su lugar* y no tocan la progresión del ejercicio de la rutina.
+- **Cambiar algo**: un botón en cada ejercicio para lo que se salga del plan: sin ayuda, sin fuerzas, molestia o máquina ocupada; hacer la variante u otro ejercicio; más o menos series hoy; y, dentro de Claude, contárselo. Un día marcado que sale peor no baja el peso del siguiente. Los agujeros se eligen al tocar el peso.
+- **Variante de cada ejercicio**: en *Cambiar algo*. Cambia el ejercicio por otro que trabaja lo mismo en otra máquina (p. ej. press inclinado en máquina si no hay banco). La primera vez el peso sale del ejercicio de la rutina (1RM estimado × factor) o de otro ejercicio tuyo del mismo músculo; luego, de su propio historial. Sus series se guardan con la marca *hecho en su lugar* y no tocan la progresión del ejercicio de la rutina.
 - **Progresión automática y autorregulada** (ver Ajustes → Cómo calcula los pesos): 1RM estimado de las 3 últimas sesiones, corregido por la fatiga del orden del día, y el peso con el que todas las series entran en el rango. Sube, mantiene o baja un escalón según lo que hiciste. Solo compara con sesiones del mismo gimnasio.
 - **Avisos**: ejercicios que te saltas, semana de descarga, regla de los presses del lunes, medidas del 26 nov, copia de seguridad.
 - **Ficha de cada ejercicio**: figura animada con el tempo, mapa muscular (grupo y parte), técnica en una frase, claves, error típico, tus correcciones, gráfica de 1RM estimado e historial. Enlace a vídeos reales de YouTube cuando hay conexión.
-- **Historial** por semanas, con huecos (días sin guardar), edición y borrado. Confirmación del gimnasio de las sesiones importadas.
+- **Historial** por semanas, con huecos (días sin guardar), edición y borrado. El gimnasio de las sesiones importadas se confirma en Ajustes → Gimnasios y pesos.
 - **Progreso**: press inclinado, brazos, series directas por semana y medidas (peso, brazo, cintura).
-- **Notas**: sensaciones, correcciones y molestias. Botón *Copiar informe* que junta las 2 últimas semanas para pegarlo en Claude.
+- **Notas** (pestaña fuera de Claude; dentro, en Ajustes): sensaciones, correcciones y molestias. Botón *Copiar informe* que junta las 2 últimas semanas para pegarlo en Claude.
 - **Exportar**: copia JSON (se puede volver a importar) y CSV. Resumen de la sesión por WhatsApp.
 
 ## Versión dentro de Claude
@@ -38,7 +38,7 @@ La misma app publicada como artifact de Claude: https://claude.ai/artifact/Wm2WC
 
 ## Primer arranque
 
-Importa `datos/sesiones.json` (13 sesiones, 244 series) y lo comprueba. El resultado sale en Ajustes → Datos.
+Importa `datos/sesiones.json` (13 sesiones, 244 series) y lo comprueba. El resultado sale en Ajustes → Tus datos.
 
 ## Instalar en el iPhone
 

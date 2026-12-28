@@ -1,19 +1,23 @@
 import { useRef, useState } from 'preact/hooks';
 import { preguntar } from '../components/Dialogo';
-import { IcoAbajo, IcoDescarga, IcoPapelera, IcoSubir } from '../components/Iconos';
+import { IcoAbajo, IcoDcha, IcoDescarga, IcoPapelera, IcoSubir } from '../components/Iconos';
+import { Plegable, SubPlegable } from '../components/Plegable';
 import { CAMBIOS_RUTINA, conVariante, dia as getDia, ejercicio, EJERCICIOS, PERFIL, type Carga } from '../data/rutina';
 import { conPesoCorporal, ESCALONES_POR_DEFECTO, NOMBRE_CARGA } from '../lib/cargas';
 import {
-  ajustes, borrarTodo, contarSeries, copiaSemanal, diario, escalones, importarCopia, medidas, meta, notasEjercicio, papelera, recuperarDeCopias, recuperarSesion, restaurarOriginal, sesiones, setAjustes, setSinKg, verificacion
+  ajustes, borrarTodo, contarSeries, copiaSemanal, diario, escalones, guardarSesion, importarCopia, medidas, meta, notasEjercicio, papelera, recuperarDeCopias, recuperarSesion, restaurarOriginal, sesiones, setAjustes, setSinKg, verificacion
 } from '../lib/estado';
 import { copiaJSON, descargar, seriesCSV } from '../lib/exportar';
 import { fechaCorta, hoyISO, kg as fkg, uid } from '../lib/formato';
+import { ordenarSesiones } from '../lib/progresion';
+import { ir } from '../lib/ruta';
 import type { Gimnasio } from '../lib/tipos';
 
 export function Ajustes({ actualizar }: { actualizar?: () => void }) {
   const a = ajustes.value;
   const [nuevoGym, setNuevoGym] = useState('');
   const [msg, setMsg] = useState('');
+  const [todos, setTodos] = useState(false);
   const fichero = useRef<HTMLInputElement>(null);
   const v = verificacion.value;
   const copia = meta.value.copia;
@@ -35,15 +39,11 @@ export function Ajustes({ actualizar }: { actualizar?: () => void }) {
   }
 
   return (
-    <div class="vista">
+    <div class="vista vista-ajustes">
       <header class="cab"><h1 class="vista-titulo">Ajustes</h1></header>
 
       <section class="tarjeta">
-        <h2 class="tarjeta-tit">Entrenamiento</h2>
-        <label class="interruptor">
-          <span><strong>{PERFIL.sencillo ? 'Semana suave' : 'Semana de descarga'}</strong><span>{PERFIL.descargaCada ? `Mismos pesos y la mitad de series. La app la pone sola cada ${PERFIL.descargaCada} semanas; esto es para forzarla.` : 'Mismos pesos, mitad de series, nada al fallo. Actívala solo cuando la app lo avise.'}</span></span>
-          <input type="checkbox" checked={a.descarga} onChange={() => setAjustes({ descarga: !a.descarga })} />
-        </label>
+        <h2 class="tarjeta-tit">Al entrenar</h2>
         <label class="interruptor">
           <span><strong>Pitido al acabar el descanso</strong><span>Con el móvil en silencio no suena.</span></span>
           <input type="checkbox" checked={a.sonido} onChange={() => setAjustes({ sonido: !a.sonido })} />
@@ -51,6 +51,10 @@ export function Ajustes({ actualizar }: { actualizar?: () => void }) {
         <label class="interruptor">
           <span><strong>Pantalla encendida durante la sesión</strong><span>Para ver el descanso sin desbloquear.</span></span>
           <input type="checkbox" checked={a.pantallaEncendida} onChange={() => setAjustes({ pantallaEncendida: !a.pantallaEncendida })} />
+        </label>
+        <label class="interruptor">
+          <span><strong>{PERFIL.sencillo ? 'Semana suave' : 'Semana de descarga'}</strong><span>{PERFIL.descargaCada ? `Mismos pesos y la mitad de series. La app la pone sola cada ${PERFIL.descargaCada} semanas; esto es para forzarla.` : 'El mismo peso y la mitad de series. Actívala cuando la app te avise.'}</span></span>
+          <input type="checkbox" checked={a.descarga} onChange={() => setAjustes({ descarga: !a.descarga })} />
         </label>
         {EJERCICIOS.some((e) => !e.retirado && conPesoCorporal(e.carga)) && <label class="campo-etq">Tu peso corporal (kg), para los ejercicios sin peso
           <input class="campo num" inputMode="decimal" value={fkg(a.pesoCorporal)} onChange={(e) => {
@@ -61,18 +65,15 @@ export function Ajustes({ actualizar }: { actualizar?: () => void }) {
         </label>}
       </section>
 
-      <section class="tarjeta">
-        <h2 class="tarjeta-tit">Gimnasios</h2>
+      <Plegable titulo="Gimnasios y pesos" sub={a.gimnasios.map((g) => g.corto ?? g.nombre).join(', ')}>
         {a.gimnasios.map((g) => <FichaGym key={g.id} g={g} />)}
         <form class="peso-libre" onSubmit={(e) => { e.preventDefault(); if (nuevoGym.trim()) { setAjustes({ gimnasios: [...a.gimnasios, { id: uid(), nombre: nuevoGym.trim() }] }); setNuevoGym(''); } }}>
           <input class="campo" placeholder="Añadir gimnasio" value={nuevoGym} onInput={(e) => setNuevoGym((e.target as HTMLInputElement).value)} />
           <button class="btn" type="submit">Añadir</button>
         </form>
         <p class="nota-pie">Los pesos de poleas y máquinas solo se comparan dentro del mismo gimnasio. Mancuernas y barras, entre todos.</p>
-      </section>
-
-      <details class="tarjeta plegable">
-        <summary><h2 class="tarjeta-tit">Escalones de peso</h2><IcoAbajo size={18} /></summary>
+        <SinConfirmar />
+        <SubPlegable titulo="Pesos que existen">
         <p class="nota-pie">Los de {a.gimnasios.length > 1 ? 'los gimnasios sin escalones propios' : 'tu gimnasio'}. La app solo propone pesos que existen y aprende los que apuntas. Separa con comas; decimales con punto.</p>
         {(Object.keys(NOMBRE_CARGA) as Carga[]).map((c) => (
           <label key={c} class="campo-etq">{NOMBRE_CARGA[c]}
@@ -82,20 +83,17 @@ export function Ajustes({ actualizar }: { actualizar?: () => void }) {
             }} />
           </label>
         ))}
-        <button class="btn-texto" onClick={() => setAjustes({ escalones: { ...ESCALONES_POR_DEFECTO } })}>Restaurar escalones</button>
-      </details>
+        <button class="btn-texto" onClick={() => setAjustes({ escalones: { ...ESCALONES_POR_DEFECTO } })}>Volver a los de fábrica</button>
+        </SubPlegable>
+      </Plegable>
 
-      <section class="tarjeta">
-        <h2 class="tarjeta-tit">Datos</h2>
+      <Plegable titulo="Tus datos" sub={`${sesiones.value.length} sesiones y ${contarSeries(sesiones.value)} series guardadas ${__CLAUDE__ ? 'en tu cuenta de Claude' : 'en este móvil'}`} abierta={!!msg}>
         {v && PERFIL.verificacion && (
           <p class={`verif ${v.sesiones === PERFIL.verificacion.sesiones && v.series === PERFIL.verificacion.series ? 'ok' : 'mal'}`}>
             Historial original: {v.sesiones} de {PERFIL.verificacion.sesiones} sesiones y {v.series} de {PERFIL.verificacion.series} series{v.sesiones === PERFIL.verificacion.sesiones && v.series === PERFIL.verificacion.series ? '. Completo.' : '. Revisa.'}
           </p>
         )}
-        <p class="nota-pie">
-          {sesiones.value.length} sesiones y {contarSeries(sesiones.value)} series guardadas {__CLAUDE__ ? 'en tu cuenta de Claude' : 'en este móvil'}.
-          {!__CLAUDE__ && (a.ultimaCopia ? ` Última copia: ${fechaCorta(a.ultimaCopia.slice(0, 10))}.` : ' Sin copias todavía.')}
-        </p>
+        {!__CLAUDE__ && <p class="nota-pie">{a.ultimaCopia ? `Última copia: ${fechaCorta(a.ultimaCopia.slice(0, 10))}.` : 'Sin copias todavía.'}</p>}
         {__CLAUDE__ && (
           <>
             <p class="nota-pie">
@@ -116,42 +114,47 @@ export function Ajustes({ actualizar }: { actualizar?: () => void }) {
         <input ref={fichero} type="file" accept="application/json,.json" class="oculto" onChange={(e) => { const f = (e.target as HTMLInputElement).files?.[0]; if (f) importar(f); }} />
         {msg && <p class="nota-pie">{msg}</p>}
         {PERFIL.historial.length > 0 && <button class="btn-texto" onClick={async () => { await restaurarOriginal(); setMsg('Historial original restaurado (no borra lo nuevo).'); }}>Volver a importar el historial original</button>}
+        {papelera.value.length > 0 && (
+          <div class="papelera">
+            <strong>Papelera</strong>
+            <p class="nota-pie">Las últimas 30 sesiones que has borrado.</p>
+            {papelera.value.map((s) => (
+              <div key={s.id} class="gym-fila">
+                <span>{getDia(s.dia).nombre} · {fechaCorta(s.fecha)} · {contarSeries([s])} series</span>
+                <button class="chip" onClick={() => void recuperarSesion(s.id)}>Recuperar</button>
+              </div>
+            ))}
+          </div>
+        )}
         <button class="btn-texto btn-texto-peligro" onClick={async () => {
           if (!(await preguntar({ titulo: '¿Borrar todos los datos?', texto: `Son ${sesiones.value.length} sesiones. Descarga antes una copia JSON.`, si: 'Borrar todo', peligro: true }))) return;
           if (await preguntar({ titulo: 'Última pregunta', texto: 'No se puede deshacer.', si: 'Sí, borrar', peligro: true })) await borrarTodo();
         }}>Borrar todos los datos</button>
-      </section>
+      </Plegable>
 
-      {papelera.value.length > 0 && (
-        <section class="tarjeta">
-          <h2 class="tarjeta-tit">Papelera</h2>
-          <p class="nota-pie">Las últimas 30 sesiones que has borrado.</p>
-          {papelera.value.map((s) => (
-            <div key={s.id} class="gym-fila">
-              <span>{getDia(s.dia).nombre} · {fechaCorta(s.fecha)} · {contarSeries([s])} series</span>
-              <button class="chip" onClick={() => void recuperarSesion(s.id)}>Recuperar</button>
-            </div>
-          ))}
-        </section>
-      )}
-
-      <details class="tarjeta plegable">
-        <summary><h2 class="tarjeta-tit">{PERFIL.id === 'rodrigo' ? 'Cambios en la rutina' : 'Cómo se ha adaptado tu tabla'}</h2><IcoAbajo size={18} /></summary>
-        {CAMBIOS_RUTINA.map((c) => (
+      <Plegable titulo={PERFIL.id === 'rodrigo' ? 'Cambios en la rutina' : 'Cómo se ha adaptado tu tabla'} sub={CAMBIOS_RUTINA[0] && `Último: ${fechaCorta(CAMBIOS_RUTINA[0].fecha)}`}>
+        {(todos ? CAMBIOS_RUTINA : CAMBIOS_RUTINA.slice(0, 4)).map((c) => (
           <div key={c.titulo} class="cambio">
             <strong>{c.titulo}</strong>
             <p>{c.motivo}</p>
             <span class="nota-pie">{fechaCorta(c.fecha)}</span>
           </div>
         ))}
-      </details>
+        {!todos && CAMBIOS_RUTINA.length > 4 && <button class="btn-texto" onClick={() => setTodos(true)}>Ver los anteriores</button>}
+      </Plegable>
 
-      <details class="tarjeta plegable">
-        <summary><h2 class="tarjeta-tit">Cómo calcula los pesos</h2><IcoAbajo size={18} /></summary>
+      <Plegable titulo="Cómo calcula los pesos">
         <ol class="reglas">
           {PERFIL.reglas.map((r) => <li key={r}>{r}</li>)}
         </ol>
-      </details>
+      </Plegable>
+
+      {__CLAUDE__ && (diario.value.length > 0 || Object.values(notasEjercicio.value).some(Boolean)) && (
+        <button class="tarjeta fila-ir" onClick={() => ir({ v: 'notas' })}>
+          <span class="plegable-txt"><span class="tarjeta-tit">Tus notas</span><span>Lo que has apuntado de cada ejercicio</span></span>
+          <IcoDcha size={18} />
+        </button>
+      )}
 
       {actualizar && (
         <section class="tarjeta">
@@ -160,6 +163,27 @@ export function Ajustes({ actualizar }: { actualizar?: () => void }) {
       )}
       <p class="nota-pie centro">Rutina de {PERFIL.nombre} · v{__VERSION__} · {__CLAUDE__ ? 'los datos se guardan en tu cuenta de Claude' : 'los datos solo se guardan en este dispositivo'}</p>
     </div>
+  );
+}
+
+/** Sesiones importadas sin gimnasio claro: se corrigen aquí si hace falta. */
+function SinConfirmar() {
+  const l = ordenarSesiones(sesiones.value).filter((s) => s.gym == null || (s.origen === 'importado' && !s.gymConfirmado)).reverse();
+  if (!l.length) return null;
+  return (
+    <SubPlegable titulo={`${l.length} sesiones antiguas sin gimnasio seguro`}>
+      <p class="nota-pie">Elige dónde fue cada una. Si no lo sabes, déjalo.</p>
+      {l.map((s) => (
+        <div key={s.id} class="gym-fila">
+          <span>{fechaCorta(s.fecha)} · {getDia(s.dia).corto}</span>
+          <div class="chips">
+            {ajustes.value.gimnasios.map((g) => (
+              <button key={g.id} class={`chip ${s.gym === g.id ? 'activo' : ''}`} onClick={() => guardarSesion({ ...s, gym: g.id, gymConfirmado: true })}>{g.corto ?? g.nombre}</button>
+            ))}
+          </div>
+        </div>
+      ))}
+    </SubPlegable>
   );
 }
 

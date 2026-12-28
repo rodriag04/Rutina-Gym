@@ -13,7 +13,7 @@ const sin = <T,>(o: Record<string, T> | undefined, id: string): Record<string, T
 export function conSustituto(b: Borrador, id: string, valor: string | null): Borrador {
   const sus = sin(b.sustituto, id);
   if (valor) sus[id] = valor;
-  return { ...b, sustituto: Object.keys(sus).length ? sus : undefined, pesos: sin(b.pesos, id), extra: sin(b.extra, id), unidades: b.unidades ? sin(b.unidades, id) : undefined };
+  return { ...b, sustituto: Object.keys(sus).length ? sus : undefined, pesos: sin(b.pesos, id), unidades: b.unidades ? sin(b.unidades, id) : undefined };
 }
 
 export function conMarca(b: Borrador, id: string, m: Marca, poner?: boolean): Borrador {

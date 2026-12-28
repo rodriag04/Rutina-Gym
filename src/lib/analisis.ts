@@ -171,6 +171,17 @@ export function huecos(sesiones: Sesion[], hoy: string): { semana: string; falta
   return out;
 }
 
+/** Ese día ya tocaba (o se hizo): lo añadido a la rutina después no se echa en falta. */
+export const tocaba = (id: string, s: Pick<Sesion, 'fecha'> & { ex: Record<string, unknown[]> }) => {
+  const e = ejercicio(id);
+  return !!e && (!!s.ex[id]?.length || !e.desde || e.desde <= s.fecha);
+};
+/** Ejercicios de una sesión: los de ese día y, al final, lo que se hizo y ya no está en el día. */
+export function idsSesion(s: Sesion): string[] {
+  const delDia = getDia(s.dia).bloques.flat();
+  return [...delDia, ...Object.keys(s.ex).filter((id) => !delDia.includes(id))].filter((id) => tocaba(id, s));
+}
+
 export interface ResumenSesion {
   hechas: number;
   previstas: number;
@@ -183,7 +194,7 @@ export interface ResumenSesion {
 }
 
 export function resumenSesion(s: Sesion, todas: Sesion[], pc = 72): ResumenSesion {
-  const exs = getDia(s.dia).bloques.flat().map((id) => ejercicio(id)!);
+  const exs = idsSesion(s).map((id) => ejercicio(id)!);
   const previstas = exs.reduce((a, e) => a + (s.descarga ? Math.ceil(e.series / 2) : e.series), 0);
   const r: ResumenSesion = { hechas: 0, previstas, sinHacer: [], incompletos: [], piramides: [], calentamientos: [], bajadasRir: [], records: [] };
   const anteriores = todas.filter((x) => x.id !== s.id && (x.fecha < s.fecha || (x.fecha === s.fecha && x.guardado < s.guardado)));

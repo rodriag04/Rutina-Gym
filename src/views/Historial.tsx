@@ -1,10 +1,9 @@
-import { useState } from 'preact/hooks';
 import { BotonesCompartir } from '../components/Compartir';
 import { preguntar } from '../components/Dialogo';
 import { IcoAtras, IcoDcha, IcoLapiz, IcoPapelera } from '../components/Iconos';
-import { dia as getDia, ejercicio, etiquetas } from '../data/rutina';
-import { comparar, huecos, resumenSesion, textoSeries } from '../lib/analisis';
-import { ajustes, borradorDesde, borrador, borrarSesion, guardarSesion, nombreGym, sesiones, setBorrador } from '../lib/estado';
+import { dia as getDia, ejercicio } from '../data/rutina';
+import { comparar, huecos, idsSesion, resumenSesion, textoSeries } from '../lib/analisis';
+import { ajustes, borradorDesde, borrador, borrarSesion, nombreGym, sesiones, setBorrador } from '../lib/estado';
 import { textoSesion } from '../lib/exportar';
 import { fechaCorta, fechaLarga, hoyISO, lunesDe, sumarDias } from '../lib/formato';
 import { ordenarSesiones, unidadDe } from '../lib/progresion';
@@ -16,8 +15,6 @@ import type { Sesion } from '../lib/tipos';
 
 export function Historial() {
   const lista = ordenarSesiones(sesiones.value).reverse();
-  const sinConfirmar = lista.filter((s) => s.gym == null || (s.origen === 'importado' && !s.gymConfirmado));
-  const [revisar, setRevisar] = useState(false);
   const hs = huecos(sesiones.value, hoyISO());
   const semanas = new Map<string, Sesion[]>();
   for (const s of lista) {
@@ -28,35 +25,7 @@ export function Historial() {
 
   return (
     <div class="vista">
-      <header class="cab"><h1 class="vista-titulo">Historial</h1><p class="dia-meta">{lista.length} sesiones</p></header>
-
-      {sinConfirmar.length > 0 && (
-        <section class="tarjeta tarjeta-accion">
-          <div class="fila-esp">
-            <div>
-              <strong>Confirma el gimnasio de {sinConfirmar.length} sesiones importadas</strong>
-              <p class="nota-pie">Los pesos de poleas y máquinas no valen entre gimnasios. El 3 nov está en duda.</p>
-            </div>
-            <button class="btn" onClick={() => setRevisar(!revisar)}>{revisar ? 'Listo' : 'Revisar'}</button>
-          </div>
-          {revisar && (
-            <div class="gym-lista">
-              {sinConfirmar.map((s) => (
-                <div key={s.id} class="gym-fila">
-                  <span>{fechaCorta(s.fecha)} · {getDia(s.dia).corto}</span>
-                  <div class="chips">
-                    {ajustes.value.gimnasios.map((g) => (
-                      <button key={g.id} class={`chip ${s.gym === g.id ? 'activo' : ''}`} onClick={() => guardarSesion({ ...s, gym: g.id, gymConfirmado: true })}>
-                        {g.corto ?? g.nombre}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
-      )}
+      <header class="cab"><h1 class="vista-titulo">Historial</h1><p class="dia-meta">{lista.length} sesiones{lista.length ? '. Toca una para verla o corregirla.' : ''}</p></header>
 
       {[...semanas.entries()].map(([lunes, ss]) => {
         const h = hs.find((x) => x.semana === lunes);
@@ -68,18 +37,14 @@ export function Historial() {
             </h2>
             {ss.map((s) => {
               const r = resumenSesion(s, sesiones.value);
-              const cmp = comparar(s, sesiones.value);
-              const suben = [...cmp.values()].filter((v) => v > 0.02).length;
-              const bajan = [...cmp.values()].filter((v) => v < -0.02).length;
               return (
                 <button key={s.id} class="sesion-fila" style={{ '--dia': getDia(s.dia).color }} onClick={() => ir({ v: 'sesion', id: s.id })}>
                   <span class="sesion-barra" />
                   <span class="sesion-txt">
                     <strong>{fechaLarga(s.fecha)} · {getDia(s.dia).titulo}</strong>
                     <span>
-                      {r.hechas}/{r.previstas} series{varios ? ` · ${nombreGym(s.gym, true)}` : ''}{s.descarga ? ' · suave' : ''}
-                      {suben ? ` · ↑${suben}` : ''}{bajan ? ` · ↓${bajan}` : ''}
-                      {r.records.length ? ` · ${r.records.length} récord${r.records.length > 1 ? 's' : ''}` : ''}
+                      {r.hechas} {r.hechas === 1 ? 'serie' : 'series'}{s.duracionMin ? ` · ${s.duracionMin} min` : ''}{varios ? ` · ${nombreGym(s.gym, true)}` : ''}{s.descarga ? ' · suave' : ''}
+                      {r.records.length > 0 && <b> · {r.records.length} récord{r.records.length > 1 ? 's' : ''}</b>}
                     </span>
                   </span>
                   <IcoDcha size={18} />
@@ -90,7 +55,8 @@ export function Historial() {
         );
       })}
       {lista.length === 0 && <p class="vacio">Todavía no hay sesiones. Aparecerán aquí al guardar la primera.</p>}
-      <button class="btn btn-ancho" onClick={() => ir({ v: 'entrenar' })}>Apuntar una sesión pasada: empieza el día y cambia la fecha al terminar</button>
+      <button class="btn btn-ancho" onClick={() => ir({ v: 'entrenar' })}>Apuntar un día pasado</button>
+      <p class="nota-pie centro">Apúntalo en Entrenar y cambia la fecha al terminar.</p>
     </div>
   );
 }
@@ -99,11 +65,10 @@ export function DetalleSesion({ id }: { id: string }) {
   const s = sesiones.value.find((x) => x.id === id);
   if (!s) return <div class="vista"><p class="vacio">Sesión no encontrada.</p><button class="btn" onClick={() => ir({ v: 'historial' })}>Volver</button></div>;
   const d = getDia(s.dia);
-  const et = etiquetas(s.dia);
   const cmp = comparar(s, sesiones.value);
   const r = resumenSesion(s, sesiones.value);
   const texto = textoSesion(s, sesiones.value, ajustes.value.gimnasios);
-  const ids = [...new Set([...d.bloques.flat(), ...Object.keys(s.ex)])];
+  const ids = idsSesion(s);
 
   return (
     <div class="vista" style={{ '--dia': d.color }}>
@@ -117,14 +82,14 @@ export function DetalleSesion({ id }: { id: string }) {
         {s.duracionMin ? ` · ${s.duracionMin} min` : ''}{s.descarga ? ' · descarga' : ''}
       </p>
       <section class="tarjeta">
-        {ids.map((exId) => {
+        {ids.map((exId, i) => {
           const ex = ejercicio(exId);
           const series = s.ex[exId];
           const c = cmp.get(exId);
           const sus = s.sustituto?.[exId];
           return (
             <div key={exId} class="det-fila">
-              <span class="ej-num num">{et.get(exId) ?? '·'}</span>
+              <span class="ej-num num">{i + 1}</span>
               <div class="det-txt">
                 <button class="det-nombre" onClick={() => ir({ v: 'ejercicio', id: esVariante(exId, sus) ? ex!.variante!.id : exId })}>{sus ? nombreSustituto(exId, sus) : ex?.nombre ?? exId}</button>
                 <span class="num">{series?.length ? textoSeries(series, unidadDe(s, exId)) : 'Sin hacer'}</span>
@@ -136,7 +101,7 @@ export function DetalleSesion({ id }: { id: string }) {
             </div>
           );
         })}
-        <p class="nota-pie">↑/↓: cambio del 1RM estimado frente a la vez anterior en el mismo gimnasio. Series: {r.hechas}/{r.previstas}.</p>
+        <p class="nota-pie">↑ y ↓: más o menos fuerza que la vez anterior en ese gimnasio. {r.hechas} de {r.previstas} series.</p>
       </section>
       {(s.notas || s.sensacion) && (
         <section class="tarjeta">

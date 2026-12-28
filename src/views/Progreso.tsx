@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
 import { Chispa, Grafica } from '../components/Grafica';
 import { IcoDcha } from '../components/Iconos';
+import { Plegable } from '../components/Plegable';
 import { DIAS, EJERCICIOS, PERFIL, ejercicio } from '../data/rutina';
 import { avisos, seriesSemana } from '../lib/analisis';
 import { curvaPrincipal, valorTxt, type Curva } from '../lib/curva';
@@ -25,9 +26,9 @@ export function Progreso() {
 
   return (
     <div class="vista">
-      <header class="cab"><h1 class="vista-titulo">Progreso</h1><p class="dia-meta">Fuerza estimada con tu mejor serie de cada día. Mancuernas y barras, todos los gimnasios. Poleas y máquinas, cada gimnasio aparte.</p></header>
+      <header class="cab"><h1 class="vista-titulo">Progreso</h1><p class="dia-meta">Toca un ejercicio para ver su gráfica.</p></header>
 
-      {info.filter((a) => a.nivel === 'info').map((a) => (
+      {info.filter((a) => a.nivel !== 'importante' && a.id !== 'medidas').map((a) => (
         <div key={a.id} class="aviso aviso-info"><div><strong>{a.titulo}</strong><p>{a.texto}</p></div></div>
       ))}
 
@@ -42,7 +43,7 @@ export function Progreso() {
         {ultimo && (
           <div class="hero-cifras">
             <div><span class="hero-num">{ultimo.etiqueta}</span><span>mejor serie · {fechaCorta(ultimo.fecha)}</span></div>
-            <div><span class="hero-num-s num">{valorTxt(ultimo.valor, cp!.unidad)}</span><span>1RM estimado</span></div>
+            <div><span class="hero-num-s num">{valorTxt(ultimo.valor, cp!.unidad)}</span><span>máx. estimado</span></div>
             {primero && primero !== ultimo && (
               <div><span class="hero-num-s num">{ultimo.valor >= primero.valor ? '+' : ''}{fkg(Math.round((ultimo.valor - primero.valor) * 10) / 10)} kg</span><span>desde {fechaCorta(primero.fecha)}</span></div>
             )}
@@ -79,7 +80,7 @@ export function Progreso() {
 
       <section class="tarjeta">
         <div class="fila-esp">
-          <h2 class="tarjeta-tit">Series directas · semana del {fechaCorta(semana)}</h2>
+          <h2 class="tarjeta-tit">Series por músculo<span class="tit-sub">{semana === lunesDe(hoy) ? 'Esta semana' : `Semana del ${fechaCorta(semana)}`}</span></h2>
           <div class="chips">
             <button class="chip" onClick={() => setSemana(sumarDias(semana, -7))} aria-label="Semana anterior">‹</button>
             <button class="chip" disabled={semana >= lunesDe(hoy)} onClick={() => setSemana(sumarDias(semana, 7))} aria-label="Semana siguiente">›</button>
@@ -96,13 +97,11 @@ export function Progreso() {
             </div>
           ))}
         </div>
-        <p class="nota-pie">Cuenta las series válidas (sin calentamientos) de los ejercicios donde ese músculo es el principal.</p>
       </section>
 
       <Medidas />
 
-      <section class="tarjeta">
-        <h2 class="tarjeta-tit">Todos los ejercicios</h2>
+      <Plegable titulo="Todos los ejercicios" sub="Por día, con los que ya no haces al final">
         {DIAS.map((d) => (
           <div key={d.id} class="todos-dia">
             <p class="todos-tit" style={{ '--dia': d.color }}>{d.nombre}</p>
@@ -125,7 +124,7 @@ export function Progreso() {
             <span class="mini-txt"><strong>{ex.corto}</strong><span>{ex.retirado!.motivo}</span></span>
           </button>
         ))}
-      </section>
+      </Plegable>
     </div>
   );
 }
@@ -134,6 +133,8 @@ function Medidas() {
   const hoy = hoyISO();
   const l = [...medidas.value].sort((a, b) => a.fecha.localeCompare(b.fecha));
   const [f, setF] = useState<Medida>({ fecha: hoy });
+  const ultima = l.at(-1);
+  const toca = !!PERFIL.revisionMedidas && hoy >= PERFIL.revisionMedidas && !l.some((m) => m.fecha >= PERFIL.revisionMedidas!);
   const num = (v: string) => {
     const n = parseFloat(v.replace(',', '.'));
     return Number.isFinite(n) ? n : undefined;
@@ -147,8 +148,7 @@ function Medidas() {
   };
   const graf = (k: 'peso' | 'brazo' | 'cintura') => l.filter((m) => m[k]).map((m) => ({ fecha: m.fecha, valor: m[k]!, etiqueta: `${fkg(m[k]!)}` }));
   return (
-    <section class="tarjeta">
-      <h2 class="tarjeta-tit">Medidas</h2>
+    <Plegable titulo="Medidas" sub={toca ? 'Toca medirte' : ultima ? `Última: ${fechaCorta(ultima.fecha)}` : 'Peso, brazo y cintura'}>
       <p class="nota-pie">{PERFIL.textoMedidas}</p>
       <div class="medidas-form">
         <label>Fecha<input class="campo" type="date" value={f.fecha} onInput={(e) => setF({ ...f, fecha: (e.target as HTMLInputElement).value })} /></label>
@@ -182,6 +182,6 @@ function Medidas() {
           </tbody>
         </table>
       )}
-    </section>
+    </Plegable>
   );
 }

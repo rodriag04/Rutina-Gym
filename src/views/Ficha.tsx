@@ -74,6 +74,19 @@ export function Ficha({ id: idRuta }: { id: string }) {
         </a>
       </section>
 
+      <section class="tarjeta">
+        <h2 class="tarjeta-tit">Técnica</h2>
+        <p class="tecnica">{ex.tecnica}</p>
+        {ex.claves.length > 0 && <ul class="claves">{ex.claves.map((x) => <li key={x}>{x}</li>)}</ul>}
+        {ex.error && <p class="error"><strong>Error típico</strong> {ex.error}</p>}
+        <dl class="datos num">
+          <div><dt>Series</dt><dd>{ex.series} × {ex.min}-{ex.max}{ex.porLado ? ' por lado' : ''}</dd></div>
+          <div><dt>{PERFIL.sencillo ? 'Te sobran' : 'Reps que te guardas'}</dt><dd>{ex.rir}</dd></div>
+          <div><dt>Descanso</dt><dd>{mmss(ex.descanso)}</dd></div>
+          <div><dt>Tempo</dt><dd>sube {ex.tempo.sube} s · baja {ex.tempo.baja} s</dd></div>
+        </dl>
+      </section>
+
       {plan && (
         <section class="tarjeta">
           <h2 class="tarjeta-tit">Lo próximo en {nombreGym(gym, true)}</h2>
@@ -135,19 +148,6 @@ export function Ficha({ id: idRuta }: { id: string }) {
         {!sus && <p class="parati"><strong>Para ti</strong> {ex.paraTi}</p>}
       </section>
 
-      <section class="tarjeta">
-        <h2 class="tarjeta-tit">Técnica</h2>
-        <p class="tecnica">{ex.tecnica}</p>
-        {ex.claves.length > 0 && <ul class="claves">{ex.claves.map((x) => <li key={x}>{x}</li>)}</ul>}
-        {ex.error && <p class="error"><strong>Error típico</strong> {ex.error}</p>}
-        <dl class="datos num">
-          <div><dt>Series</dt><dd>{ex.series} × {ex.min}-{ex.max}{ex.porLado ? ' por lado' : ''}</dd></div>
-          <div><dt>{PERFIL.sencillo ? 'Te sobran' : 'RIR'}</dt><dd>{ex.rir}</dd></div>
-          <div><dt>Descanso</dt><dd>{mmss(ex.descanso)}</dd></div>
-          <div><dt>Tempo</dt><dd>sube {ex.tempo.sube} s · baja {ex.tempo.baja} s</dd></div>
-        </dl>
-      </section>
-
       {otros.size > 0 && (
         <section class="tarjeta">
           <h2 class="tarjeta-tit">Lo que has hecho en su lugar</h2>
@@ -169,8 +169,8 @@ export function Ficha({ id: idRuta }: { id: string }) {
 
       {!sus && (
         <section class="tarjeta">
-          <h2 class="tarjeta-tit">Tus correcciones</h2>
-          <p class="nota-pie">Salen en el ejercicio cada vez que toca{__CLAUDE__ ? ' y Claude las tiene en cuenta.' : ' y van en el informe para Claude.'}</p>
+          <h2 class="tarjeta-tit">Tu nota</h2>
+          <p class="nota-pie">Sale en Detalles cada vez que toca{__CLAUDE__ ? ' y Claude la tiene en cuenta.' : ' y va en el informe para Claude.'}</p>
           <textarea
             class="campo"
             rows={3}

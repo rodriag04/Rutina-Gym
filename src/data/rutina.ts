@@ -31,9 +31,9 @@ export const equivalente = (id: DiaId): DiaId => perfil.equivalencias?.[id] ?? i
 export const ejerciciosDia = (id: DiaId): Ejercicio[] => dia(id).bloques.flat().map((x) => porId.get(x)!);
 
 /** Etiqueta de posición: 1, 2, 3a, 3b… calculada del orden real (los ids no cambian). */
-export function etiquetas(id: DiaId): Map<string, string> {
+export function etiquetas(id: DiaId, bloques = dia(id).bloques): Map<string, string> {
   const m = new Map<string, string>();
-  dia(id).bloques.forEach((b, i) => {
+  bloques.forEach((b, i) => {
     b.forEach((ex, j) => m.set(ex, b.length > 1 ? `${i + 1}${'ab'[j]}` : `${i + 1}`));
   });
   return m;

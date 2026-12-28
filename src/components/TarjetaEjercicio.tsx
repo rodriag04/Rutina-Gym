@@ -1,17 +1,18 @@
+import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { PERFIL } from '../data/rutina';
 import { textoSeries } from '../lib/analisis';
 import { conPesoCorporal } from '../lib/cargas';
-import { nombreGym, sustitutoHabitual, type Borrador } from '../lib/estado';
+import { nombreGym, type Borrador } from '../lib/estado';
 import { fechaCorta, kg as fkg, mmss, pesoTxt } from '../lib/formato';
 import type { PlanHoy } from '../lib/plan';
-import { ajusteVivo, calentamientoGenerico, e1rm, repsCon, resolverAlt, type Plan } from '../lib/progresion';
+import { ajusteVivo, calentamientoGenerico, e1rm, limpias, repsCon, resolverAlt } from '../lib/progresion';
 import { NOMBRE_MARCA } from '../lib/revision';
 import { ir } from '../lib/ruta';
 import type { Marca, Serie } from '../lib/tipos';
 import { ANIMACIONES } from './animaciones';
 import { Animacion } from './Animacion';
-import { IcoBaja, IcoCambio, IcoChat, IcoCheck, IcoDcha, IcoIgual, IcoLapiz, IcoMas, IcoMenos, IcoSube, IcoX } from './Iconos';
+import { IcoAbajo, IcoBaja, IcoCambio, IcoCheck, IcoDcha, IcoMas, IcoMenos, IcoSube, IcoX } from './Iconos';
 import { MapaMuscular } from './MapaMuscular';
 
 export interface Fila { kg: number; reps: number; hecha?: Serie; alt?: string }
@@ -62,118 +63,133 @@ export interface Acciones {
   setDrop(id: string, i: number, drop: Serie['drop'] | null): void;
   abrirPeso(p: PlanHoy, i: number, kg: number): void;
   aplicarPeso(p: PlanHoy, i: number, kg: number): void;
-  setSustituto(id: string, valor: string | null): void;
   quitarMarca(id: string, m: Marca): void;
-  cambiarSeries(id: string, delta: number): void;
   contar(id: string): void;
 }
 
-const rutaFicha = (p: PlanHoy) => ir({ v: 'ejercicio', id: p.tipo === 'variante' ? p.principal.variante!.id : p.principal.id });
-const rirTexto = (rir: string) => (PERFIL.sencillo ? `te sobran ${rir}` : `RIR ${rir}`);
+/** Lo que toca con el ejercicio plegado: "4 series · 27,5 kg". */
+export function resumenCorto(p: PlanHoy, filas: Fila[]): string {
+  const n = `${filas.length} ${filas.length === 1 ? 'serie' : 'series'}`;
+  if (filas.some((x) => x.kg <= 0) && !conPesoCorporal(p.ex.carga)) return `${n} · elige ${p.unidad === 'num' ? 'agujero' : 'peso'}`;
+  const pesos = [...new Set(filas.map((x) => x.kg))];
+  if (pesos.length === 1 && pesos[0] === 0) return `${n} · ${p.ex.carga === 'lastre' ? 'tu peso' : 'sin peso'}`;
+  return `${n} · ${p.unidad === 'num' ? `agujero ${pesos.map(fkg).join(' / ')}` : `${pesos.map(fkg).join(' / ')} kg`}`;
+}
 
-/** Figura, músculos, qué toca y por qué, y los dos botones: variante y contar a Claude. */
-export function InfoEjercicio({ p, etq, b, gym, planV, nota, descarga, hechas, compacta, acc }: {
+/** Qué hacer hoy con el peso, en una frase. El porqué completo está en Detalles. */
+export function fraseHoy(p: PlanHoy, gym: string): string {
+  const { plan, ex, unidad } = p;
+  const toca = plan.series[0]?.kg ?? 0;
+  if (plan.decision === 'nuevo')
+    return PERFIL.sencillo
+      ? 'Toca el peso y elige uno con el que hagas las repeticiones y te sobren 2. La próxima vez la app te dice cuál poner.'
+      : `Primera vez. Elige un ${unidad === 'num' ? 'agujero' : 'peso'} con el que hagas de ${ex.min} a ${ex.max} reps.`;
+  if (plan.decision === 'descarga') return 'Semana suave: el mismo peso y la mitad de series.';
+  if (plan.ajustado) return `Peso puesto por Claude: ${plan.ajustado}`;
+  if (plan.decision === 'estimado') return 'Primera vez: el peso está calculado. Si no cuadra, tócalo y cámbialo.';
+  if (plan.otroGym) return `Primera vez en ${nombreGym(gym, true)}. Si la 1.ª serie no cuadra, toca el peso y cámbialo.`;
+  const antes = plan.ref && !plan.ref.inicial && !plan.fuente ? limpias(plan.ref.series, ex) : [];
+  const iguales = antes.length > 0 && antes.every((x) => Math.abs(x.kg - antes[0].kg) < 0.01);
+  const pico = Math.max(0, ...antes.map((x) => x.kg));
+  if (plan.decision === 'subir') return pico > 0 && toca > pico ? `Hoy subes. La última vez, ${pesoTxt(pico, unidad)}.` : 'Hoy subes de peso.';
+  if (plan.decision === 'bajar') return pico > toca ? `Hoy bajas: con ${pesoTxt(pico, unidad)} te quedaste corto.` : 'Hoy bajas un poco el peso.';
+  if (iguales || ex.esquema === 'topset') {
+    const n = Math.min(antes.length, plan.series.length);
+    const suma = (l: { reps: number }[]) => l.slice(0, n).reduce((a, x) => a + x.reps, 0);
+    return Math.abs((antes[0]?.kg ?? toca) - toca) > 0.01 ? 'Hoy cambias un poco el peso.' : suma(plan.series) > suma(antes) ? 'Mismo peso que la última vez y alguna rep más.' : 'Igual que la última vez.';
+  }
+  if (toca === 0) return plan.ref ? 'Con tu peso, como la última vez.' : 'Con tu peso.';
+  return `Hoy, todas las series con ${pesoTxt(toca, unidad)}.`;
+}
+
+const rutaFicha = (p: PlanHoy) => ir({ v: 'ejercicio', id: p.tipo === 'variante' ? p.principal.variante!.id : p.principal.id });
+
+/** Nombre, figura y una frase con lo que toca. Lo demás está en Detalles. */
+export function InfoEjercicio({ p, etq, b, gym, descarga, hechas, compacta, acc, children }: {
   p: PlanHoy;
   etq: string;
   b: Borrador | null;
   gym: string;
-  planV?: PlanHoy;
-  nota?: string;
   descarga: boolean;
   hechas: number;
   /** En superserie: figura al lado del texto. */
   compacta?: boolean;
   acc: Acciones;
+  children?: ComponentChildren;
 }) {
   const { ex, principal, plan, tipo } = p;
   const id = principal.id;
-  const v = principal.variante;
   const marcas = b?.marcas?.[id] ?? [];
   const calent = plan.calentamiento ?? (ex.calentar && !descarga && plan.series[0]?.kg > 0 && p.unidad === 'kg' ? calentamientoGenerico(plan.series[0].kg, p.esc) : undefined);
   const conFigura = !!ANIMACIONES[ex.anim];
-  const fig = conFigura ? <Animacion anim={ex.anim} tempo={ex.tempo} compacta /> : null;
-  const mapa = <MapaMuscular p={ex.musculos.p} s={ex.musculos.s} compacto />;
   return (
     <div class="info">
       <button class="info-cab" onClick={() => rutaFicha(p)}>
         <span class="ej-num num">{etq}</span>
         <span class="info-tit">
           <span class="info-nombre">{ex.nombre}</span>
-          {tipo !== 'rutina' && <span class="info-sub">{tipo === 'variante' ? 'Variante de' : 'En lugar de'} {principal.corto}{b?.sustituto?.[id] && b.sustituto[id] === sustitutoHabitual(id, gym) ? `. En ${nombreGym(gym, true)} lo haces así` : ''}</span>}
-          {tipo === 'rutina' && <span class="info-foco">{ex.foco}</span>}
+          <span class="info-foco">{tipo === 'rutina' ? ex.foco : `${tipo === 'variante' ? 'Variante de' : 'En lugar de'} ${principal.corto}`}</span>
         </span>
         <IcoDcha size={18} />
       </button>
       <div class={compacta ? 'cuerpo cuerpo-doble' : 'cuerpo'}>
         <div class={`visual ${conFigura ? '' : 'visual-sola'}`}>
-          {fig}
-          <button class="visual-mapa" onClick={() => rutaFicha(p)} aria-label={`Ficha de ${ex.corto}`}>{mapa}</button>
+          {conFigura && <Animacion anim={ex.anim} tempo={ex.tempo} compacta />}
+          {!(compacta && conFigura) && <button class="visual-mapa" onClick={() => rutaFicha(p)} aria-label={`Ficha de ${ex.corto}`}><MapaMuscular p={ex.musculos.p} s={ex.musculos.s} compacto /></button>}
         </div>
         <div class="porque">
-          <p class="info-meta num">
-            <span>{descarga ? Math.ceil(ex.series / 2) : ex.series} × {ex.min}-{ex.max}{ex.porLado ? ' por lado' : ''}</span>
-            <span>{rirTexto(ex.rir)}</span>
-            <span>{mmss(ex.descanso)}</span>
-            {ex.carga === 'lastre' && <span>kg = lastre</span>}
-            {ex.carga === 'barra' && <span>kg = barra + discos</span>}
-            {ex.carga === 'corporal' && <span>kg = disco</span>}
-            {tipo === 'variante' && v?.kgNota && <span>{v.kgNota}</span>}
+          <p class={`frase frase-${plan.decision}`}>
+            {plan.decision === 'subir' && <IcoSube size={16} />}
+            {plan.decision === 'bajar' && <IcoBaja size={16} />}
+            <span>{fraseHoy(p, gym)}</span>
           </p>
-          <Decision plan={plan} gym={gym} />
+          {calent && calent.length > 0 && hechas === 0 && <p class="info-calent">Antes calienta: <span class="num">{calent.map((c) => `${fkg(c.kg)} kg × ${c.reps}`).join(', ')}</span></p>}
+          {marcas.length > 0 && (
+            <div class="chips">
+              {marcas.map((m) => (
+                <button key={m} class="chip chip-marca" onClick={() => acc.quitarMarca(id, m)} aria-label={`Quitar: ${NOMBRE_MARCA[m]}`}>{NOMBRE_MARCA[m]} <IcoX size={14} /></button>
+              ))}
+            </div>
+          )}
+          {children}
         </div>
-      </div>
-      {tipo === 'variante' && <p class="info-tecnica">{ex.tecnica}</p>}
-      {marcas.length > 0 && (
-        <div class="chips">
-          {marcas.map((m) => (
-            <button key={m} class="chip chip-marca" onClick={() => acc.quitarMarca(id, m)} aria-label={`Quitar: ${NOMBRE_MARCA[m]}`}>{NOMBRE_MARCA[m]} <IcoX size={14} /></button>
-          ))}
-        </div>
-      )}
-      {calent && calent.length > 0 && <p class="info-calent">Calienta sin apuntar: <span class="num">{calent.map((c) => `${fkg(c.kg)}×${c.reps}`).join(' · ')}</span></p>}
-      {nota && tipo === 'rutina' && <p class="info-nota"><IcoLapiz size={16} /> <span>{nota}</span></p>}
-      {b?.exNotas[id] && <p class="info-nota"><IcoLapiz size={16} /> <span>Hoy: {b.exNotas[id]}</span></p>}
-      <div class="info-acc">
-        {v && hechas === 0 && tipo !== 'libre' && planV && (
-          <button class="btn btn-acc" onClick={() => acc.setSustituto(id, tipo === 'variante' ? null : v.id)}>
-            <IcoCambio size={18} />
-            <span>
-              {tipo === 'variante' ? 'Volver a' : 'Variante'}
-              <small>{tipo === 'variante' ? principal.corto : v.corto}</small>
-            </span>
-          </button>
-        )}
-        {tipo === 'libre' && hechas === 0 && (
-          <button class="btn btn-acc" onClick={() => acc.setSustituto(id, null)}><IcoCambio size={18} /><span>Volver a<small>{principal.corto}</small></span></button>
-        )}
-        <button class="btn btn-acc" onClick={() => acc.contar(id)}>
-          {__CLAUDE__ ? <IcoChat size={18} /> : <IcoLapiz size={18} />}
-          <span>
-            {__CLAUDE__ ? 'Contar a Claude' : 'Algo ha cambiado'}
-            {!compacta && <small>{principal.ayuda && tipo === 'rutina' ? 'sin ayuda, molestia…' : 'ocupada, molestia…'}</small>}
-          </span>
-        </button>
       </div>
     </div>
   );
 }
 
-function Decision({ plan, gym }: { plan: Plan; gym: string }) {
-  const Ico = plan.decision === 'subir' ? IcoSube : plan.decision === 'bajar' ? IcoBaja : IcoIgual;
-  const txt = { subir: 'Sube', bajar: 'Baja', mantener: 'Mantén', nuevo: 'Primera vez', descarga: PERFIL.sencillo ? 'Semana suave' : 'Descarga', estimado: 'Calculado' }[plan.decision];
-  const motivo = plan.decision === 'nuevo' && PERFIL.sencillo
-    ? 'Toca el peso y elige uno con el que hagas las repeticiones y te sobren 2. La próxima vez la app te dice cuál poner.'
-    : plan.motivo;
+/** El RIR en palabras. */
+const margen = (rir: string) => (rir === '0-1' ? 'Llega al fallo o quédate a una rep.' : rir === '1' ? 'Para cuando te quede 1 rep.' : `Para cuando te queden ${rir.replace('-', ' o ')} reps.`);
+
+/** Los dos botones de cada ejercicio: qué significa y cambiar algo. */
+export function PieEjercicio({ p, b, nota, n, luego, acc }: { p: PlanHoy; b: Borrador | null; nota?: string; /** Series de hoy. */ n: number; /** En superserie: el que va enseguida, sin descanso. */ luego?: string; acc: Acciones }) {
+  const [abierto, setAbierto] = useState(false);
+  const { ex, principal, plan, tipo } = p;
+  const id = principal.id;
+  const kgNota = ex.carga === 'lastre' ? 'kg = lastre (0 es tu peso)' : ex.carga === 'barra' ? 'kg = barra + discos' : ex.carga === 'corporal' ? 'kg = disco' : tipo === 'variante' ? principal.variante!.kgNota : undefined;
   return (
-    <div class={`decision decision-${plan.decision}`}>
-      <p><span class="decision-tag"><Ico size={14} /> {txt}</span> {motivo}</p>
-      {plan.ref && (
-        <p class="decision-ref num">
-          {plan.fuente ? `${plan.fuente} · ` : ''}{plan.ref.inicial ? 'Notas' : 'Último'} · {fechaCorta(plan.ref.fecha)}{plan.otroGym && plan.ref.gym ? ` (${nombreGym(plan.ref.gym, true)})` : ''}: {textoSeries(plan.ref.series, plan.unidad)}
-        </p>
+    <>
+      <div class="info-acc">
+        <button class="btn btn-acc" aria-expanded={abierto} onClick={() => setAbierto(!abierto)}>
+          <span class={`giro ${abierto ? 'giro-abierto' : ''}`}><IcoAbajo size={16} /></span> {PERFIL.sencillo ? 'Cómo se hace' : 'Detalles'}
+        </button>
+        <button class="btn btn-acc" onClick={() => acc.contar(id)}><IcoCambio size={18} /> Cambiar algo</button>
+      </div>
+      {abierto && (
+        <dl class="detalles">
+          <div><dt>Objetivo</dt><dd>{n} series de {ex.min} a {ex.max} reps{ex.porLado ? ' por lado' : ''}. {PERFIL.sencillo ? `Te tienen que sobrar ${ex.rir}.` : margen(ex.rir)} {luego ? `Sin descansar, pasa a ${luego}.` : `Descansa ${mmss(ex.descanso)}.`}</dd></div>
+          <div><dt>Técnica</dt><dd>{ex.tecnica}</dd></div>
+          {nota && tipo === 'rutina' && <div><dt>Tu nota</dt><dd>{nota}</dd></div>}
+          {b?.exNotas[id] && <div><dt>Nota de hoy</dt><dd>{b.exNotas[id]}</dd></div>}
+          {plan.ref && (
+            <div><dt>{plan.fuente ? plan.fuente : 'Última vez'}</dt><dd class="num">{fechaCorta(plan.ref.fecha)}{plan.otroGym && plan.ref.gym ? ` (${nombreGym(plan.ref.gym, true)})` : ''}: {textoSeries(plan.ref.series, plan.unidad)}</dd></div>
+          )}
+          {plan.decision !== 'nuevo' && <div><dt>Por qué este peso</dt><dd>{plan.motivo}</dd></div>}
+          {kgNota && <div><dt>Qué kg apunto</dt><dd>{kgNota}.</dd></div>}
+          <button class="btn-texto" onClick={() => rutaFicha(p)}>Ver vídeo, músculos y progreso</button>
+        </dl>
       )}
-      {plan.otroGym && <p class="decision-ref">Aún no lo has hecho en {nombreGym(gym, true)}: si la 1.ª serie no cuadra, cambia el peso y la app aprende.</p>}
-    </div>
+    </>
   );
 }
 
@@ -189,10 +205,12 @@ export function FilaSerie({ p, f, i, etq, ultima, acc }: { p: PlanHoy; f: Fila; 
       <span class="serie-n num">{etq}</span>
       <button class="serie-kg" onClick={() => acc.abrirPeso(p, i, f.kg)} aria-label={`Peso de la serie ${etq}`}>
         {f.kg > 0 || corporal ? (
-          <>
-            <span class="num grande">{corporal && f.kg === 0 ? (ex.carga === 'lastre' ? 'Peso' : 'Sin') : fkg(f.kg)}</span>
-            <span class="ud">{corporal && f.kg === 0 ? (ex.carga === 'lastre' ? 'corporal' : 'peso') : unidad === 'num' ? 'agujero' : 'kg'}</span>
-          </>
+          f.kg === 0 ? <span class="serie-tupeso">{ex.carga === 'lastre' ? 'Tu peso' : 'Sin peso'}</span> : (
+            <>
+              <span class="num grande">{fkg(f.kg)}</span>
+              <span class="ud">{unidad === 'num' ? 'agujero' : 'kg'}</span>
+            </>
+          )
         ) : (
           <span class="serie-elegir">{unidad === 'num' ? 'Elegir agujero' : 'Elegir peso'}</span>
         )}

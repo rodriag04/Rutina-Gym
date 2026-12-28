@@ -6,7 +6,7 @@ import { diaSugerido } from './lib/analisis';
 import { hoyISO } from './lib/formato';
 import { errorGuardado } from './lib/db';
 import { borrador, cargado, diaEnPantalla, falloInicio, seriesHechas, sesiones, sincronizando } from './lib/estado';
-import { ir, ruta } from './lib/ruta';
+import { ir, ruta, type Ruta } from './lib/ruta';
 import { Ajustes } from './views/Ajustes';
 import { Chat } from './views/Chat';
 import { Entrenar } from './views/Entrenar';
@@ -17,10 +17,10 @@ import { Progreso } from './views/Progreso';
 
 const TABS = [
   { v: 'entrenar', nombre: 'Entrenar', Ico: TabEntrenar },
-  ...(__CLAUDE__ ? [{ v: 'claude' as const, nombre: 'Claude', Ico: TabClaude }] : []),
   { v: 'historial', nombre: 'Historial', Ico: TabHistorial },
   { v: 'progreso', nombre: 'Progreso', Ico: TabProgreso },
-  { v: 'notas', nombre: 'Notas', Ico: TabNotas },
+  // Con Claude, lo que quieras contar va al chat; las notas antiguas se ven desde Ajustes.
+  __CLAUDE__ ? { v: 'claude', nombre: 'Claude', Ico: TabClaude } : { v: 'notas', nombre: 'Notas', Ico: TabNotas },
   { v: 'ajustes', nombre: 'Ajustes', Ico: TabAjustes }
 ] as const;
 
@@ -34,7 +34,7 @@ export function App({ actualizar, reintentar }: { actualizar?: () => void; reint
     );
   if (!cargado.value) return <div class="cargando">Cargando…</div>;
   const r = ruta.value;
-  const activa = r.v === 'ejercicio' ? 'entrenar' : r.v === 'sesion' ? 'historial' : r.v;
+  const activa = r.v === 'ejercicio' ? 'entrenar' : r.v === 'sesion' ? 'historial' : __CLAUDE__ && r.v === 'notas' ? 'ajustes' : r.v;
   const enCurso = seriesHechas(borrador.value) > 0;
   // La pestaña activa lleva el color del día de rutina que tienes delante.
   const diaTab = diaEnPantalla.value ?? borrador.value?.dia ?? diaSugerido(sesiones.value, hoyISO());
@@ -58,9 +58,9 @@ export function App({ actualizar, reintentar }: { actualizar?: () => void; reint
       </main>
       <Descanso />
       <Dialogo />
-      <nav class={`tabs${TABS.length > 5 ? ' seis' : ''}`} aria-label="Secciones" style={{ '--tab-dia': getDia(diaTab).color }}>
+      <nav class="tabs" aria-label="Secciones" style={{ '--tab-dia': getDia(diaTab).color }}>
         {TABS.map(({ v, nombre, Ico }) => (
-          <button key={v} class={`tab ${activa === v ? 'activa' : ''}`} onClick={() => ir({ v })} aria-current={activa === v ? 'page' : undefined}>
+          <button key={v} class={`tab ${activa === v ? 'activa' : ''}`} onClick={() => ir({ v } as Ruta)} aria-current={activa === v ? 'page' : undefined}>
             <span class="pildora">
               <Ico size={24} relleno={activa === v} />
             </span>

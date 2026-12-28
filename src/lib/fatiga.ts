@@ -46,11 +46,13 @@ export function fatigaEnDia(exId: string, diaId: DiaId): number {
   return factorFatiga(n);
 }
 
-/** Factor con el que llegaste a `exId` en una sesión pasada: orden y series reales apuntadas. */
+/** Factor con el que llegaste a `exId` en una sesión pasada: orden del día y series reales apuntadas. */
 export function fatigaEnSesion(exId: string, s: Sesion): number {
   const ex = ejercicio(exId);
   if (!ex) return 1;
-  const orden = Object.keys(s.ex);
+  // El orden sale del día, no de las claves guardadas: la base de datos de Claude las devuelve por orden alfabético.
+  const delDia = getDia(s.dia).bloques.flat().filter((id) => s.ex[id]);
+  const orden = [...delDia, ...Object.keys(s.ex).filter((id) => !delDia.includes(id))];
   const i = orden.indexOf(exId);
   if (i <= 0) return 1;
   // La pareja de superserie no cuenta (igual que en fatigaEnDia).

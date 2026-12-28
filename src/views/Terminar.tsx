@@ -2,12 +2,14 @@ import { useState } from 'preact/hooks';
 import { Hoja } from '../components/Hoja';
 import { BotonesCompartir } from '../components/Compartir';
 import { preguntar } from '../components/Dialogo';
+import { SubPlegable } from '../components/Plegable';
 import { PERFIL, dia as getDia } from '../data/rutina';
 import { resumenSesion, textoSeries } from '../lib/analisis';
 import { revisarAlGuardar } from '../lib/asistente';
-import { ajustes, guardarSesion, sesionDesde, sesiones, setBorrador, type Borrador } from '../lib/estado';
+import { ajustes, guardarSesion, nombreGym, sesionDesde, sesiones, setBorrador, type Borrador } from '../lib/estado';
 import { conGym } from '../lib/enCurso';
 import { textoSesion } from '../lib/exportar';
+import { fechaCorta } from '../lib/formato';
 import { ir } from '../lib/ruta';
 import { mantenerPantalla } from '../lib/sonido';
 import { unidadDe } from '../lib/progresion';
@@ -65,37 +67,14 @@ export function Terminar({ b, onCerrar, onGuardado }: { b: Borrador; onCerrar: (
       </div>
 
       {(r.sinHacer.length > 0 || r.incompletos.length > 0) && (
-        <div class="aviso aviso-atencion">
-          <div>
-            <strong>Te dejas series</strong>
-            {r.sinHacer.length > 0 && <p>Sin hacer: {r.sinHacer.map((e) => e.corto).join(', ')}.</p>}
-            {r.incompletos.map((x) => <p key={x.ex.id}>{x.ex.corto}: {x.hechas} de {b.descarga ? Math.ceil(x.ex.series / 2) : x.ex.series}.</p>)}
-          </div>
-        </div>
+        <p class="consejo">
+          {r.sinHacer.length > 0 && <>Sin hacer: {r.sinHacer.map((e) => e.corto).join(', ')}. </>}
+          {r.incompletos.length > 0 && <>Faltan series: {r.incompletos.map((x) => `${x.ex.corto} (${x.hechas} de ${b.descarga ? Math.ceil(x.ex.series / 2) : x.ex.series})`).join(', ')}.</>}
+        </p>
       )}
-      {r.records.length > 0 && (
-        <div class="aviso aviso-ok">
-          <div>
-            <strong>Récords (1RM estimado)</strong>
-            <p>{r.records.map((x) => `${x.ex.corto} ${textoSeries([x.serie], unidadDe(previa, x.ex.id))}`).join(' · ')}</p>
-          </div>
-        </div>
-      )}
-      {r.piramides.length > 0 && <p class="consejo">Pirámide en {r.piramides.map((e) => e.corto).join(', ')}: la próxima vez, un solo peso para todas.</p>}
+      {r.records.length > 0 && <p class="consejo">Récord en {r.records.map((x) => `${x.ex.corto} (${textoSeries([x.serie], unidadDe(previa, x.ex.id))})`).join(', ')}.</p>}
       {r.calentamientos.length > 0 && <p class="consejo">Parece que apuntaste un calentamiento en {r.calentamientos.map((e) => e.corto).join(', ')}. No cuenta para calcular.</p>}
-      {r.bajadasRir.length > 0 && <p class="consejo">{r.bajadasRir.map((e) => e.corto).join(', ')} va a 2 RIR: sin bajadas.</p>}
-      {b.descarga && <p class="consejo">Sesión de semana suave: no cuenta para subir pesos.</p>}
 
-      <label class="campo-etq">Fecha
-        <input class="campo" type="date" value={b.fecha} onInput={(e) => upd({ fecha: (e.target as HTMLInputElement).value })} />
-      </label>
-      {ajustes.value.gimnasios.length > 1 && <div class="campo-etq">Gimnasio
-        <div class="chips">
-          {ajustes.value.gimnasios.map((g) => (
-            <button key={g.id} class={`chip ${b.gym === g.id ? 'activo' : ''}`} onClick={() => setBorrador(conGym(b, g.id))}>{g.corto ?? g.nombre}</button>
-          ))}
-        </div>
-      </div>}
       <div class="campo-etq">¿Qué tal?
         <div class="chips">
           {ENERGIA.map((t, i) => (
@@ -103,18 +82,31 @@ export function Terminar({ b, onCerrar, onGuardado }: { b: Borrador; onCerrar: (
           ))}
         </div>
       </div>
-      <div class="campo-etq">Molestias
-        <div class="chips">
-          {MOLESTIAS.map((t) => {
-            const on = b.sensacion?.molestias?.includes(t);
-            const m = on ? b.sensacion!.molestias!.filter((x) => x !== t) : [...(b.sensacion?.molestias ?? []), t];
-            return <button key={t} class={`chip ${on ? 'activo' : ''}`} onClick={() => upd({ sensacion: { ...b.sensacion, molestias: m } })}>{t}</button>;
-          })}
-        </div>
-      </div>
-      <label class="campo-etq">{__CLAUDE__ ? 'Notas (Claude las lee al guardar y ajusta el próximo día)' : 'Notas'}
+      <label class="campo-etq">{__CLAUDE__ ? '¿Algo que contar? Claude lo lee y ajusta el próximo día' : 'Notas'}
         <textarea class="campo" rows={3} placeholder="Sin ayuda en el press, máquina ocupada, he dormido mal…" value={b.notas ?? ''} onInput={(e) => upd({ notas: (e.target as HTMLTextAreaElement).value })} />
       </label>
+
+      <SubPlegable titulo="Fecha, gimnasio y molestias" dato={`${fechaCorta(b.fecha)} · ${nombreGym(b.gym, true)}`}>
+        <label class="campo-etq">Fecha
+          <input class="campo" type="date" value={b.fecha} onInput={(e) => upd({ fecha: (e.target as HTMLInputElement).value })} />
+        </label>
+        {ajustes.value.gimnasios.length > 1 && <div class="campo-etq">Gimnasio
+          <div class="chips">
+            {ajustes.value.gimnasios.map((g) => (
+              <button key={g.id} class={`chip ${b.gym === g.id ? 'activo' : ''}`} onClick={() => setBorrador(conGym(b, g.id))}>{g.corto ?? g.nombre}</button>
+            ))}
+          </div>
+        </div>}
+        <div class="campo-etq">Molestias
+          <div class="chips">
+            {MOLESTIAS.map((t) => {
+              const on = b.sensacion?.molestias?.includes(t);
+              const m = on ? b.sensacion!.molestias!.filter((x) => x !== t) : [...(b.sensacion?.molestias ?? []), t];
+              return <button key={t} class={`chip ${on ? 'activo' : ''}`} onClick={() => upd({ sensacion: { ...b.sensacion, molestias: m } })}>{t}</button>;
+            })}
+          </div>
+        </div>
+      </SubPlegable>
 
       <button class="btn btn-prim btn-ancho" onClick={guardar} disabled={guardando}>{guardando ? 'Guardando…' : b.editando ? 'Guardar cambios' : 'Guardar sesión'}</button>
       <button

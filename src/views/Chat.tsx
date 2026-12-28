@@ -10,6 +10,8 @@ import { fechaLarga, hoyISO } from '../lib/formato';
 
 // Chat con Claude dentro de la app. Solo existe en la versión que vive dentro de Claude.
 
+const RAPIDAS = ['Hoy voy con menos tiempo', 'Hoy voy cansado', 'Hoy juego partido', '¿Cómo voy en brazos?'];
+
 export function Chat() {
   const [texto, setTexto] = useState('');
   const [imagen, setImagen] = useState<Imagen | null>(null);
@@ -32,6 +34,7 @@ export function Chat() {
   };
 
   const mensajes = chat.value;
+  const hayHoy = mensajes.some((m) => m.fecha === hoyISO());
   return (
     <div class="vista vista-chat">
       <header class="cab-chat">
@@ -65,7 +68,7 @@ export function Chat() {
         {mensajes.length === 0 && (
           <div class="chat-vacio">
             <p>
-              Cuéntale lo que cambia: hoy no tienes ayuda, una máquina ocupada, series que no has apuntado, molestias. También lo tienes en cada ejercicio, con el botón «Contar a Claude».
+              Cuéntale lo que cambia: hoy no tienes ayuda, una máquina ocupada, series que no has apuntado, molestias. De un ejercicio en concreto, también desde su botón «Cambiar algo».
             </p>
             <div class="chat-sugerencias">
               {SUGERENCIAS.map((s) => (
@@ -129,6 +132,11 @@ export function Chat() {
           mandar(texto, imagen);
         }}
       >
+        {mensajes.length > 0 && !hayHoy && !imagen && !enviando.value && (
+          <div class="chips-fila">
+            {RAPIDAS.map((t) => <button type="button" key={t} class="chip" disabled={!sample} onClick={() => mandar(t, null)}>{t}</button>)}
+          </div>
+        )}
         {imagen && (
           <div class="adjunto">
             <img src={imagen.url} alt="Foto para Claude" />

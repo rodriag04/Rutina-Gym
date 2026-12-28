@@ -119,9 +119,9 @@ describe('series rectas', () => {
 describe('análisis', () => {
   it('series semanales previstas', () => {
     const z = Object.fromEntries(seriesSemana(sesiones, '2026-11-16').map((x) => [x.id, x.previstas]));
-    // Rutina del 16 dic: torso A, brazos, torso B, pierna.
+    // Rutina del 16 dic, sin superseries desde el 28: la trasnuca pasa al jueves y sale la polea alta.
     expect(z.biceps).toBe(17);
-    expect(z.triceps).toBe(17);
+    expect(z.triceps).toBe(14);
     expect(z.pecho).toBe(11);
     expect(z.dorsal).toBe(10);
     expect(z.lateral).toBe(8);

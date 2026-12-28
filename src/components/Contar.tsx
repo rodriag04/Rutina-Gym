@@ -1,16 +1,18 @@
 import { useEffect, useState } from 'preact/hooks';
 import { ejercicio } from '../data/rutina';
 import { comprimir, conectar, conexion, enviando, enviar, limites, parcial, vivos, type Imagen } from '../lib/charla';
-import { conMarca, conSustituto, fijarUnidad } from '../lib/enCurso';
-import { chat, nombreGym, sesiones, setBorrador, unidadBorrador, type Borrador } from '../lib/estado';
-import { ejercicioHoy, tipoHoy } from '../lib/plan';
-import { pesoLibre } from '../lib/progresion';
+import { conMarca, conSustituto } from '../lib/enCurso';
+import { chat, sesiones, setBorrador, type Borrador } from '../lib/estado';
+import { ejercicioHoy, planHoy } from '../lib/plan';
 import { NOMBRE_MARCA } from '../lib/revision';
 import type { Marca } from '../lib/tipos';
 import { esVariante } from '../lib/variantes';
 import { ir } from '../lib/ruta';
 import { Hoja } from './Hoja';
-import { IcoCamara, IcoCambio, IcoCheck, IcoEnviar, IcoX } from './Iconos';
+import { ANIMACIONES } from './animaciones';
+import { Animacion } from './Animacion';
+import { IcoCamara, IcoCambio, IcoCheck, IcoDcha, IcoEnviar, IcoMas, IcoMenos, IcoX } from './Iconos';
+import { resumenPlan } from './TarjetaEjercicio';
 import { TextoClaude } from './TextoClaude';
 
 const AYUDA: Record<Marca, string> = {
@@ -20,19 +22,20 @@ const AYUDA: Record<Marca, string> = {
   ocupada: 'Queda apuntado para la revisión.'
 };
 const PREGUNTAS = ['Me sobra peso', 'Me cuesta demasiado', '¿Por qué este peso?'];
-const PREGUNTAS_SESION = ['Hoy voy con menos tiempo', 'Hoy voy cansado', 'Hoy juego partido', '¿Cómo voy hoy?'];
 
 /**
-  Todo lo que cambia un día, en un sitio: marcas rápidas, otra máquina, agujeros y escribirle a Claude.
-  Sin `id` es de la sesión entera.
+  Todo lo que cambia hoy en un ejercicio, en un sitio: qué ha pasado, otra máquina, más o menos series y escribirle a Claude.
 */
-export function Contar({ id, actual, onCerrar }: { id: string | null; actual: () => Borrador; onCerrar: () => void }) {
+export function Contar({ id, actual, n, onCerrar }: { id: string; actual: () => Borrador; /** Series de hoy. */ n: number; onCerrar: () => void }) {
   const b = actual();
-  const principal = id ? ejercicio(id)! : null;
-  const sus = id ? b.sustituto?.[id] : undefined;
-  const ex = id ? ejercicioHoy(id, sus) : null;
-  const marcas = (id && b.marcas?.[id]) || [];
-  const hechas = id ? (b.ex[id] ?? []).filter(Boolean).length : 0;
+  const principal = ejercicio(id)!;
+  const v = principal.variante;
+  const sus = b.sustituto?.[id];
+  const esV = esVariante(id, sus);
+  const ex = ejercicioHoy(id, sus);
+  const marcas = b.marcas?.[id] ?? [];
+  const hechas = (b.ex[id] ?? []).filter(Boolean).length;
+  const planV = v && !esV && !hechas ? planHoy(id, { gym: b.gym, dia: b.dia, sustituto: v.id, descarga: b.descarga }) : null;
   const [otro, setOtro] = useState<string | null>(null);
   const [texto, setTexto] = useState('');
   const [imagen, setImagen] = useState<Imagen | null>(null);
@@ -40,67 +43,74 @@ export function Contar({ id, actual, onCerrar }: { id: string | null; actual: ()
   useEffect(() => void conectar(), []);
 
   // Lo que ya has hecho otras veces en lugar de este ejercicio, para no escribirlo de nuevo.
-  const usados = id ? [...new Set(sesiones.value.map((s) => s.sustituto?.[id]).filter((x): x is string => !!x && !esVariante(id, x)))].slice(-4) : [];
-  const opciones: Marca[] = [...(principal?.ayuda && tipoHoy(id!, sus) === 'rutina' ? (['sin-ayuda'] as Marca[]) : []), 'cansado', 'molestia', 'ocupada'];
+  const usados = [...new Set(sesiones.value.map((s) => s.sustituto?.[id]).filter((x): x is string => !!x && !esVariante(id, x)))].slice(-4);
+  const opciones: Marca[] = [...(principal.ayuda && !sus ? (['sin-ayuda'] as Marca[]) : []), 'cansado', 'molestia', 'ocupada'];
   const nuevos = chat.value.slice(desde);
   const guardar = (nb: Borrador) => void setBorrador(nb);
+
+  const masSeries = (d: number) => { const a = actual(); guardar({ ...a, extra: { ...a.extra, [id]: (a.extra[id] ?? 0) + d } }); };
 
   function mandar(t: string) {
     if (!t.trim() && !imagen) return;
     setTexto('');
     setImagen(null);
-    void enviar(t, imagen, id ?? undefined);
+    void enviar(t, imagen, id);
   }
 
   return (
-    <Hoja titulo={ex ? ex.corto : __CLAUDE__ ? 'Contar a Claude' : 'Nota de la sesión'} onCerrar={onCerrar} alta>
-      {id && principal && (
-        <>
-          <section class="contar-sec">
-            <h3>¿Qué ha pasado hoy?</h3>
-            <div class="chips">
-              {opciones.map((m) => (
-                <button key={m} class={`chip ${marcas.includes(m) ? 'activo' : ''}`} aria-pressed={marcas.includes(m)} onClick={() => guardar(conMarca(actual(), id, m))}>
-                  {marcas.includes(m) && <IcoCheck size={14} />} {NOMBRE_MARCA[m]}
-                </button>
-              ))}
-            </div>
-            {marcas.map((m) => <p key={m} class="nota-pie">{AYUDA[m]}</p>)}
-          </section>
+    <Hoja titulo={ex.corto} onCerrar={onCerrar} alta>
+      <section class="contar-sec">
+        <h3>¿Qué ha pasado?</h3>
+        <div class="chips">
+          {opciones.map((m) => (
+            <button key={m} class={`chip ${marcas.includes(m) ? 'activo' : ''}`} aria-pressed={marcas.includes(m)} onClick={() => guardar(conMarca(actual(), id, m))}>
+              {marcas.includes(m) && <IcoCheck size={14} />} {NOMBRE_MARCA[m]}
+            </button>
+          ))}
+        </div>
+        {marcas.map((m) => <p key={m} class="nota-pie">{AYUDA[m]}</p>)}
+      </section>
 
-          <section class="contar-sec">
-            <h3>Máquina</h3>
-            {principal.variante && !hechas && (
-              <button class="btn btn-ancho" onClick={() => { guardar(conSustituto(actual(), id, esVariante(id, sus) ? null : principal.variante!.id)); onCerrar(); }}>
-                <IcoCambio size={18} /> {esVariante(id, sus) ? `Volver a ${principal.corto}` : `Hacer la variante: ${principal.variante.corto}`}
-              </button>
+      <section class="contar-sec">
+        <h3>{hechas ? 'He hecho otro ejercicio' : 'Hacer otro ejercicio'}</h3>
+        {planV && (
+          <button class="cambio-op" onClick={() => { guardar(conSustituto(actual(), id, v!.id)); onCerrar(); }}>
+            {ANIMACIONES[planV.ex.anim] && <span class="cambio-fig"><Animacion anim={planV.ex.anim} tempo={planV.ex.tempo} compacta /></span>}
+            <span class="cambio-txt"><strong>{planV.ex.nombre}</strong><span class="num">{resumenPlan(planV)}</span></span>
+            <IcoDcha size={18} />
+          </button>
+        )}
+        {sus && !hechas && (
+          <button class="btn btn-ancho" onClick={() => { guardar(conSustituto(actual(), id, null)); onCerrar(); }}><IcoCambio size={18} /> Volver a {principal.corto}</button>
+        )}
+        {otro == null ? (
+          <button class="btn btn-ancho" onClick={() => setOtro('')}>{planV ? 'Es otro distinto' : 'Escribir cuál'}</button>
+        ) : (
+          <form class="contar-otro" onSubmit={(e) => { e.preventDefault(); if (otro.trim()) { guardar(conSustituto(actual(), id, otro.trim().slice(0, 60))); onCerrar(); } }}>
+            <input class="campo" autoFocus placeholder="Ej.: press en banco con barra" value={otro} onInput={(e) => setOtro((e.target as HTMLInputElement).value)} />
+            <button class="btn btn-prim" type="submit" disabled={!otro.trim()}>Cambiar</button>
+            {usados.length > 0 && (
+              <div class="chips">{usados.map((u) => <button type="button" key={u} class="chip" onClick={() => { guardar(conSustituto(actual(), id, u)); onCerrar(); }}>{u}</button>)}</div>
             )}
-            {sus && !esVariante(id, sus) && (
-              <button class="btn btn-ancho" onClick={() => { guardar(conSustituto(actual(), id, null)); onCerrar(); }}>Volver a {principal.corto}</button>
-            )}
-            {otro == null ? (
-              <button class="btn btn-ancho" onClick={() => setOtro('')}>He hecho otro ejercicio</button>
-            ) : (
-              <form class="contar-otro" onSubmit={(e) => { e.preventDefault(); if (otro.trim()) { guardar(conSustituto(actual(), id, otro.trim().slice(0, 60))); onCerrar(); } }}>
-                <input class="campo" autoFocus placeholder="Ej.: press en banco con barra" value={otro} onInput={(e) => setOtro((e.target as HTMLInputElement).value)} />
-                <button class="btn btn-prim" type="submit" disabled={!otro.trim()}>Cambiar</button>
-                {usados.length > 0 && (
-                  <div class="chips">{usados.map((u) => <button type="button" key={u} class="chip" onClick={() => { guardar(conSustituto(actual(), id, u)); onCerrar(); }}>{u}</button>)}</div>
-                )}
-                <p class="nota-pie">Usa siempre el mismo nombre: la app guarda su historial y la próxima vez te da el peso.</p>
-              </form>
-            )}
-            {!pesoLibre(ex!.carga) && <label class="interruptor">
-              <span><strong>No pone kg: cuento agujeros</strong><span>Se queda así en {nombreGym(b.gym, true)}. Cuenta desde arriba hasta el pasador.</span></span>
-              <input type="checkbox" checked={unidadBorrador(b, id) === 'num'} onChange={(e) => void fijarUnidad(actual(), id, (e.target as HTMLInputElement).checked ? 'num' : 'kg')} />
-            </label>}
-          </section>
-        </>
-      )}
+            <p class="nota-pie">Usa siempre el mismo nombre: la app guarda su historial y la próxima vez te da el peso.</p>
+          </form>
+        )}
+      </section>
+
+      <section class="contar-sec">
+        <div class="fila-esp">
+          <h3>Series de hoy</h3>
+          <span class="cuantas">
+            <button class="paso" aria-label="Una serie menos" disabled={n <= Math.max(1, b.ex[id]?.length ?? 0)} onClick={() => masSeries(-1)}><IcoMenos size={18} /></button>
+            <span class="num grande">{n}</span>
+            <button class="paso" aria-label="Una serie más" disabled={n >= 10} onClick={() => masSeries(1)}><IcoMas size={18} /></button>
+          </span>
+        </div>
+      </section>
 
       {__CLAUDE__ ? (
         <section class="contar-sec">
-          <h3>{id ? 'Díselo a Claude' : 'Lo que quieras'}</h3>
+          <h3>Contárselo a Claude</h3>
           {nuevos.map((m, i) => (
             <div key={i} class={`burbuja ${m.rol}${m.error ? ' error' : ''}`}>
               {m.texto && <TextoClaude t={m.texto} />}
@@ -117,7 +127,7 @@ export function Contar({ id, actual, onCerrar }: { id: string | null; actual: ()
           {conexion.value === null && <p class="nota-pie">Claude no está disponible aquí. Abre la app desde Claude.</p>}
           {!nuevos.length && !enviando.value && (
             <div class="chips">
-              {(id ? PREGUNTAS : PREGUNTAS_SESION).map((t) => <button key={t} class="chip" disabled={!conexion.value} onClick={() => mandar(t)}>{t}</button>)}
+              {PREGUNTAS.map((t) => <button key={t} class="chip" disabled={!conexion.value} onClick={() => mandar(t)}>{t}</button>)}
             </div>
           )}
           {imagen && (
@@ -137,7 +147,7 @@ export function Contar({ id, actual, onCerrar }: { id: string | null; actual: ()
                 }} />
               </label>
             )}
-            <textarea rows={1} value={texto} placeholder={id ? 'Escribe lo que pasa…' : 'Tiempo, sueño, partido, molestias…'} onInput={(e) => setTexto((e.target as HTMLTextAreaElement).value)} />
+            <textarea rows={1} value={texto} placeholder="Escribe lo que pasa…" onInput={(e) => setTexto((e.target as HTMLTextAreaElement).value)} />
             <button type="submit" class="boton-enviar" disabled={enviando.value || !conexion.value || (!texto.trim() && !imagen)} aria-label="Enviar"><IcoEnviar size={20} /></button>
           </form>
           <button class="btn-texto" onClick={() => { onCerrar(); ir({ v: 'claude' }); }}>Ver la conversación entera</button>
@@ -149,11 +159,11 @@ export function Contar({ id, actual, onCerrar }: { id: string | null; actual: ()
             class="campo"
             rows={3}
             placeholder="Cómo ha ido, molestias, máquina distinta…"
-            value={(id ? b.exNotas[id] : b.notas) ?? ''}
+            value={b.exNotas[id] ?? ''}
             onInput={(e) => {
               const v = (e.target as HTMLTextAreaElement).value;
               const a = actual();
-              guardar(id ? { ...a, exNotas: { ...a.exNotas, [id]: v } } : { ...a, notas: v });
+              guardar({ ...a, exNotas: { ...a.exNotas, [id]: v } });
             }}
           />
         </section>

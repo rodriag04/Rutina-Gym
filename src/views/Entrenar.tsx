@@ -1,19 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Contar } from '../components/Contar';
 import { Hoja } from '../components/Hoja';
-import { IcoAbajo, IcoAviso, IcoChat, IcoCheck, IcoDcha, IcoLapiz, IcoLugar } from '../components/Iconos';
+import { IcoAbajo, IcoAviso, IcoChat, IcoCheck, IcoDcha, IcoLugar } from '../components/Iconos';
 import { SelectorGym } from '../components/SelectorGym';
 import { SelectorPeso } from '../components/SelectorPeso';
-import { FilaSerie, InfoEjercicio, PropuestaViva, fila, resumenPlan, type Acciones, type Fila } from '../components/TarjetaEjercicio';
-import { DIAS, PERFIL, bloqueDe, dia as getDia, duracionEstimada, ejercicio, etiquetas, type DiaId } from '../data/rutina';
-import { avisos, diaSugerido, textoSeries, type Aviso } from '../lib/analisis';
+import { FilaSerie, InfoEjercicio, PieEjercicio, PropuestaViva, fila, resumenCorto, type Acciones, type Fila } from '../components/TarjetaEjercicio';
+import { DIAS, PERFIL, dia as getDia, duracionEstimada, ejercicio, etiquetas, type DiaId } from '../data/rutina';
+import { avisos, diaSugerido, textoSeries, tocaba, type Aviso } from '../lib/analisis';
 import { conPesoCorporal } from '../lib/cargas';
-import { conGym, conMarca, conSustituto, fijarUnidad } from '../lib/enCurso';
+import { conGym, conMarca, fijarUnidad } from '../lib/enCurso';
 import {
   ajustes, borrador, cargado, descargaActiva, diaEnPantalla, medidas, nombreGym, notasEjercicio, nuevoBorrador, pesoCorporal, revisando, revision, seriesHechas, sesiones, setBorrador, unidadBorrador, type Borrador
 } from '../lib/estado';
 import { fechaCorta, fechaLarga, hoyISO, lunesDe, pesoTxt } from '../lib/formato';
-import { planHoy, tipoHoy, type PlanHoy } from '../lib/plan';
+import { planHoy, type PlanHoy } from '../lib/plan';
 import { mantenerPantalla, prepararAudio } from '../lib/sonido';
 import type { Serie } from '../lib/tipos';
 import { Terminar } from './Terminar';
@@ -26,7 +26,7 @@ export function Entrenar() {
   const [cambioDia, setCambioDia] = useState<DiaId | null>(null);
   const [terminar, setTerminar] = useState(false);
   const [eligeGym, setEligeGym] = useState(false);
-  /** Hoja "Contar a Claude": de un ejercicio, o '' para la sesión. */
+  /** Hoja "Algo ha cambiado" de un ejercicio. */
   const [contar, setContar] = useState<string | null>(null);
   /** Bloque desplegado. */
   const [abierto, setAbierto] = useState<number | null>(null);
@@ -40,11 +40,18 @@ export function Entrenar() {
 
   const diaId = b.dia;
   const d = getDia(diaId);
-  const ids = d.bloques.flat();
+  // Al editar una sesión antigua, lo que hiciste y ya no está en ese día va al final.
+  const fuera = Object.keys(b.ex).filter((id) => ejercicio(id) && !d.bloques.flat().includes(id)).join();
+  const antes = b.editando ? d.bloques.flat().filter((id) => !tocaba(id, b)).join() : '';
+  const bloques = useMemo(
+    () => [...d.bloques.map((x) => x.filter((id) => !antes.split(',').includes(id))).filter((x) => x.length), ...(fuera ? fuera.split(',').map((id) => [id]) : [])],
+    [d, fuera, antes]
+  );
+  const ids = bloques.flat();
   const gym = b.gym;
   const descarga = b.descarga ?? descargaActiva();
   const pc = pesoCorporal.value;
-  const et = etiquetas(diaId);
+  const et = etiquetas(diaId, bloques);
   useEffect(() => {
     diaEnPantalla.value = diaId;
   }, [diaId]);
@@ -54,34 +61,31 @@ export function Entrenar() {
     [sesiones.value, b.editando, b.fecha]
   );
   const planes = useMemo(() => {
-    const hoyM = new Map<string, PlanHoy>();
-    const variante = new Map<string, PlanHoy>();
+    const m = new Map<string, PlanHoy>();
     for (const id of ids) {
       const sustituto = b.sustituto?.[id];
       const c = { gym, dia: diaId, descarga, sesiones: base, sinAyuda: b.marcas?.[id]?.includes('sin-ayuda') };
-      hoyM.set(id, planHoy(id, { ...c, sustituto, unidad: unidadBorrador(b, id) }));
-      const v = ejercicio(id)!.variante;
-      if (v) variante.set(id, tipoHoy(id, sustituto) === 'variante' ? hoyM.get(id)! : planHoy(id, { ...c, sustituto: v.id }));
+      m.set(id, planHoy(id, { ...c, sustituto, unidad: unidadBorrador(b, id) }));
     }
-    return { hoy: hoyM, variante };
-  }, [base, gym, diaId, descarga, pc, ajustes.value, revision.value, b.sustituto, b.marcas, b.unidades]);
+    return m;
+  }, [base, bloques, gym, diaId, descarga, pc, ajustes.value, revision.value, b.sustituto, b.marcas, b.unidades]);
 
   const nSeries = (id: string) => {
-    const ex = planes.hoy.get(id)!.ex;
+    const ex = planes.get(id)!.ex;
     const n = descarga ? Math.ceil(ex.series / 2) : ex.series;
-    return Math.max(n + (b.extra[id] ?? 0), b.ex[id]?.length ?? 0);
+    return Math.max(n + (b.extra[id] ?? 0), b.ex[id]?.length ?? 0, 1);
   };
   const hechasDe = (id: string) => (b.ex[id] ?? []).filter(Boolean).length;
   const completo = (bloque: string[]) => bloque.every((id) => hechasDe(id) >= nSeries(id));
   const siguienteBloque = (desde: number) => {
-    const n = d.bloques.length;
-    for (let k = 1; k <= n; k++) if (!completo(d.bloques[(desde + k) % n])) return (desde + k) % n;
+    const n = bloques.length;
+    for (let k = 1; k <= n; k++) if (!completo(bloques[(desde + k) % n])) return (desde + k) % n;
     return null;
   };
   // Al abrir (o cambiar de día) se despliega el primer bloque sin terminar.
   useEffect(() => setAbierto(siguienteBloque(-1) ?? 0), [diaId, b.editando, cargado.value]);
 
-  const lista = avisos(sesiones.value, hoy, { ultimaCopia: ajustes.value.ultimaCopia, medidas: medidas.value, pc }).filter((a) => a.nivel !== 'info' || a.id === 'medidas');
+  const lista = avisos(sesiones.value, hoy, { ultimaCopia: ajustes.value.ultimaCopia, medidas: medidas.value, pc }).filter((a) => a.nivel === 'importante');
   const totalSeries = ids.reduce((a, id) => a + nSeries(id), 0);
   const hechas = seriesHechas(b);
   const semana = lunesDe(hoy);
@@ -131,13 +135,13 @@ export function Entrenar() {
       l[i] = { kg: f.kg, reps: f.reps };
       nb.ex = { ...nb.ex, [id]: l };
       // Descanso: en superserie, transición corta al siguiente ejercicio del bloque.
-      const bloque = bloqueDe(id) ?? [id];
+      const bloque = bloques.find((x) => x.includes(id)) ?? [id];
       const k = bloque.indexOf(id);
       const esA = bloque.length > 1 && k < bloque.length - 1;
       const seg = esA ? Math.min(p.ex.descanso, 30) : p.ex.descanso;
       const restantes = nSeries(id) - l.filter(Boolean).length;
       const resto = ids.slice(ids.indexOf(id) + 1).find((x) => !nb.ex[x]?.filter(Boolean).length);
-      const texto = esA ? `Ahora: ${planes.hoy.get(bloque[k + 1])!.ex.corto}` : restantes > 0 ? `Quedan ${restantes} de ${p.ex.corto}` : resto ? `Siguiente: ${planes.hoy.get(resto)!.ex.corto}` : 'Último ejercicio hecho';
+      const texto = esA ? `Ahora: ${planes.get(bloque[k + 1])!.ex.corto}` : bloque.length > 1 && restantes > 0 ? `Luego: ${planes.get(bloque[0])!.ex.corto}` : restantes > 0 ? `Quedan ${restantes} de ${p.ex.corto}` : resto ? `Siguiente: ${planes.get(resto)!.ex.corto}` : 'Último ejercicio hecho';
       nb.descanso = { hasta: Date.now() + seg * 1000, total: seg, exId: id, texto };
       guardar(nb);
       if (ajustes.value.pantallaEncendida) mantenerPantalla(true);
@@ -163,12 +167,7 @@ export function Entrenar() {
     },
     abrirPeso: (p, i, kg) => setPesoAbierto({ p, i, kg }),
     aplicarPeso,
-    setSustituto: (id, valor) => guardar(conSustituto(actual(), id, valor)),
     quitarMarca: (id, m) => guardar(conMarca(actual(), id, m, false)),
-    cambiarSeries(id, delta) {
-      const nb = actual();
-      guardar({ ...nb, extra: { ...nb.extra, [id]: (nb.extra[id] ?? 0) + delta } });
-    },
     contar: (id) => setContar(id)
   };
 
@@ -209,8 +208,7 @@ export function Entrenar() {
         </nav>
         <h1 class="dia-titulo">{d.titulo}</h1>
         <p class="dia-meta">
-          {ids.length} ejercicios · {totalSeries} series · ~{duracionEstimada(diaId, descarga)} min
-          {!d.cuentaSemanal && ' · no cuenta en las series semanales'}
+          {ids.length} ejercicios · unos {duracionEstimada(diaId, descarga)} min
         </p>
         {descarga && <p class="banda banda-descarga">{PERFIL.sencillo ? 'Semana suave: mismos pesos, la mitad de series y sin apurar.' : 'Semana de descarga: mismos pesos, mitad de series, nada al fallo.'}</p>}
       </header>
@@ -229,13 +227,14 @@ export function Entrenar() {
       )}
 
       <div class="bloques">
-        {d.bloques.map((bloque, bi) => {
-          const ps = bloque.map((id) => planes.hoy.get(id)!);
+        {bloques.map((bloque, bi) => {
+          const ps = bloque.map((id) => planes.get(id)!);
           const filas = ps.map((p) => Array.from({ length: nSeries(p.principal.id) }, (_, i) => fila(p, b, i, pc)));
           const listo = completo(bloque);
           if (bi !== abierto) {
             return (
               <button key={bi} id={`bloque-${bi}`} class={`plegado ${listo ? 'plegado-listo' : ''}`} onClick={() => abrirBloque(bi)} aria-expanded={false}>
+                {bloque.length > 1 && <span class="plegado-junto">{PERFIL.sencillo ? 'Por parejas' : 'Superserie'}</span>}
                 {ps.map((p, k) => {
                   const id = p.principal.id;
                   const hs = (b.ex[id] ?? []).filter((x): x is Serie => !!x);
@@ -244,11 +243,9 @@ export function Entrenar() {
                       <span class={`ej-num num ${hs.length >= filas[k].length ? 'ej-num-hecho' : ''}`}>{hs.length >= filas[k].length ? <IcoCheck size={18} /> : et.get(id)}</span>
                       <span class="plegado-txt">
                         <strong>{p.ex.corto}</strong>
-                        <span class="num">{hs.length ? textoSeries(hs, p.unidad) : resumenPlan(p, filas[k])}</span>
+                        <span class="num">{hs.length ? textoSeries(hs, p.unidad) : resumenCorto(p, filas[k])}</span>
                       </span>
-                      <span class="puntos" aria-label={`${hs.length} de ${filas[k].length} series`}>
-                        {filas[k].map((f, i) => <i key={i} class={f.hecha ? 'on' : ''} />)}
-                      </span>
+                      {hs.length > 0 && hs.length < filas[k].length && <span class="plegado-van num">{hs.length} de {filas[k].length}</span>}
                     </span>
                   );
                 })}
@@ -261,13 +258,15 @@ export function Entrenar() {
             <section key={bi} id={`bloque-${bi}`} class={`bloque ${listo ? 'bloque-listo' : ''}`}>
               {doble && (
                 <p class="bloque-tit">
-                  {PERFIL.sencillo ? `Por parejas: el ${et.get(bloque[0])} y enseguida el ${et.get(bloque[1])}. Descansa al acabar los dos.` : 'Superserie: uno detrás de otro y descansas al acabar los dos.'}
+                  {PERFIL.sencillo ? `Por parejas: el ${et.get(bloque[0])} y enseguida el ${et.get(bloque[1])}. Descansa al acabar los dos.` : `Superserie: una serie del ${et.get(bloque[0])}, otra del ${et.get(bloque[1])} y descansas.`}
                 </p>
               )}
               {ps.map((p) => {
                 const id = p.principal.id;
                 return (
-                  <InfoEjercicio key={id} p={p} etq={et.get(id)!} b={b} gym={gym} planV={planes.variante.get(id)} nota={notasEjercicio.value[id]} descarga={descarga} hechas={hechasDe(id)} compacta={doble} acc={acc} />
+                  <InfoEjercicio key={id} p={p} etq={et.get(id) ?? '·'} b={b} gym={gym} descarga={descarga} hechas={hechasDe(id)} compacta={doble} acc={acc}>
+                    {doble && <PieEjercicio p={p} b={b} nota={notasEjercicio.value[id]} n={nSeries(id)} luego={bloque.indexOf(id) < bloque.length - 1 ? planes.get(bloque[bloque.indexOf(id) + 1])!.ex.corto : undefined} acc={acc} />}
+                  </InfoEjercicio>
                 );
               })}
               <div class="series" role="list">
@@ -278,19 +277,9 @@ export function Entrenar() {
                 ))}
               </div>
               {ps.map((p, k) => <PropuestaViva key={p.principal.id} p={p} b={b} n={filas[k].length} pc={pc} descarga={descarga} acc={acc} etq={doble ? p.ex.corto : undefined} />)}
-              <div class="bloque-pie">
-                {ps.map((p) => {
-                  const id = p.principal.id;
-                  return (
-                    <span key={id}>
-                      <button class="btn-texto" onClick={() => acc.cambiarSeries(id, 1)}>Añadir serie{doble ? ` al ${et.get(id)}` : ''}</button>
-                      {(b.extra[id] ?? 0) > 0 && !(b.ex[id]?.length && b.ex[id].length >= nSeries(id)) && <button class="btn-texto" onClick={() => acc.cambiarSeries(id, -1)}>Quitar</button>}
-                    </span>
-                  );
-                })}
-              </div>
+              {!doble && <PieEjercicio key={bloque[0]} p={ps[0]} b={b} nota={notasEjercicio.value[bloque[0]]} n={nSeries(bloque[0])} acc={acc} />}
               {listo && (sig != null ? (
-                <button class="btn btn-dia btn-ancho" onClick={() => abrirBloque(sig)}>Siguiente: {d.bloques[sig].map((id) => planes.hoy.get(id)!.ex.corto).join(' + ')} <IcoDcha size={18} /></button>
+                <button class="btn btn-dia btn-ancho" onClick={() => abrirBloque(sig)}>Siguiente: {bloques[sig].map((id) => planes.get(id)!.ex.corto).join(' + ')} <IcoDcha size={18} /></button>
               ) : (
                 <button class="btn btn-dia btn-ancho" onClick={() => setTerminar(true)}>Todo hecho: terminar</button>
               ))}
@@ -304,7 +293,6 @@ export function Entrenar() {
           <div class="pie-barra"><span style={{ transform: `scaleX(${totalSeries ? Math.min(1, hechas / totalSeries) : 0})` }} /></div>
           <span class="num">{hechas}/{totalSeries} series{minutos > 0 && !b.editando ? ` · ${minutos} min` : ''}</span>
         </div>
-        <button class="btn btn-cuadrado" onClick={() => setContar('')} aria-label={__CLAUDE__ ? 'Contar algo de la sesión a Claude' : 'Nota de la sesión'}>{__CLAUDE__ ? <IcoChat size={20} /> : <IcoLapiz size={20} />}</button>
         <button class="btn btn-prim" disabled={!hechas} onClick={() => setTerminar(true)}>
           {b.editando ? 'Guardar cambios' : 'Terminar'}
         </button>
@@ -312,7 +300,7 @@ export function Entrenar() {
 
       {pesoAbierto && (() => {
         const id = pesoAbierto.p.principal.id;
-        const p = planes.hoy.get(id)!;
+        const p = planes.get(id)!;
         return (
           <SelectorPeso
             ex={p.ex}
@@ -326,7 +314,7 @@ export function Entrenar() {
           />
         );
       })()}
-      {contar != null && <Contar id={contar || null} actual={actual} onCerrar={() => setContar(null)} />}
+      {contar != null && <Contar id={contar} actual={actual} n={nSeries(contar)} onCerrar={() => setContar(null)} />}
       {eligeGym && <SelectorGym gym={gym} onElegir={elegirGym} onCerrar={() => setEligeGym(false)} />}
       {cambioDia && (
         <Hoja titulo="Sesión en curso" onCerrar={() => setCambioDia(null)}>
@@ -347,7 +335,7 @@ export function Entrenar() {
   );
 }
 
-/** Revisión del último día y avisos: una línea cada uno; se abre al tocar. Desaparecen al empezar. */
+/** Revisión del último día y, si hay, el aviso importante. Una línea; se abre al tocar. Los demás avisos están en Progreso. */
 function Novedades({ enCurso, avisos: lista }: { enCurso: boolean; avisos: Aviso[] }) {
   const [abierta, setAbierta] = useState<string | null>(null);
   const r = revision.value;
@@ -369,7 +357,7 @@ function Novedades({ enCurso, avisos: lista }: { enCurso: boolean; avisos: Aviso
   return (
     <section class="novedades" aria-label="Avisos">
       {revisando.value && <p class="nov-cargando">Claude está revisando tu sesión…</p>}
-      {!revisando.value && vale && fila('revision', `Revisión del ${fechaCorta(r.fecha)}`, aj.length ? `${aj.length} ${aj.length === 1 ? 'peso ajustado' : 'pesos ajustados'}` : null, 'claude', (
+      {!revisando.value && vale && fila('revision', `Claude revisó tu último día (${fechaCorta(r.fecha)})`, aj.length ? `${aj.length} ${aj.length === 1 ? 'peso ajustado' : 'pesos ajustados'}` : null, 'claude', (
         <>
           <p>{r.texto}</p>
           {aj.length > 0 && (

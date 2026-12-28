@@ -101,7 +101,9 @@ function rutina(): string[] {
     out.push(`${d.nombre} (${d.id}) · ${d.titulo}`);
     for (const id of d.bloques.flat()) {
       const e = ejercicio(id)!;
-      out.push(`- ${id} · ${e.nombre} · ${e.series}×${e.min}-${e.max} RIR ${e.rir}${e.variante ? ` · variante: ${e.variante.nombre}` : ''}`);
+      const pareja = d.bloques.find((x) => x.includes(id) && x.length > 1);
+      if (pareja?.[0] === id) out.push('Los dos siguientes van en superserie (la única de la rutina):');
+      out.push(`- ${id} · ${e.nombre} · ${e.series}×${e.min}-${e.max} RIR ${e.rir}${e.variante ? ` · variante: ${e.variante.nombre}` : ''} · descanso ${e.descanso} s`);
     }
   }
   return out;
@@ -123,7 +125,7 @@ export function instrucciones(): string {
     '',
     'Cómo hablarle: español de España, frases cortas, al grano, datos concretos antes que adjetivos. Si pide una decisión, una sola recomendación. Nada de lenguaje de anuncio. Sin tablas: el móvil es estrecho. Actúa como entrenador con experiencia: si algo afecta a la rutina (orden, fatiga, molestias, músculos sin trabajar), dilo con el motivo en una línea.',
     '',
-    'Quién es: 21 años, 1,81 m, ~72 kg, casi 3 años entrenando. Gimnasio principal Basic-Fit Luis Montoto (Sevilla); en vacaciones y puentes, el de Cabra (su pueblo). Objetivo: músculo y fuerza; prioridad brazos. 4 días desde el 16 dic: torso A (lunes), brazos (martes), torso B (jueves), pierna + brazo (domingo), ~1h15. El alternativo sustituye a la pierna cuando hay partido.',
+    'Quién es: 21 años, 1,81 m, ~72 kg, casi 3 años entrenando. Gimnasio principal Basic-Fit Luis Montoto (Sevilla); en vacaciones y puentes, el de Cabra (su pueblo). Objetivo: músculo y fuerza; prioridad brazos. 4 días desde el 16 dic: pecho alto y espalda (lunes), brazos y hombro (martes), pecho, espalda y hombro (jueves), pierna y brazo (domingo), ~1h15. No hace superseries, salvo curl bayesiano + extensión sobre la cabeza el martes: no le propongas otras. El alternativo sustituye a la pierna cuando hay partido.',
     REGLAS_FIJAS,
     `Reglas de progresión de la app: ${PERFIL.reglas.join(' ')}`,
     'Pesos en poleas y máquinas: no son comparables entre gimnasios ni entre máquinas distintas; la app lleva un historial por gimnasio. Las mancuernas sí se comparan.',

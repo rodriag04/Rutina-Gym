@@ -1,5 +1,5 @@
 import { dia as getDia, ejercicio, EJERCICIOS, etiquetas, PERFIL } from '../data/rutina';
-import { avisos, resumenSesion, textoSeries } from './analisis';
+import { avisos, idsSesion, resumenSesion, textoSeries } from './analisis';
 import { fechaCorta, fechaLarga, hoyISO, kg as fkg, sumarDias } from './formato';
 import { ordenarSesiones, unidadDe } from './progresion';
 import { NOMBRE_MARCA } from './revision';
@@ -67,7 +67,7 @@ export function textoSesion(s: Sesion, todas: Sesion[], gyms: Ajustes['gimnasios
   const r = resumenSesion(s, todas);
   const gym = gyms.find((g) => g.id === s.gym)?.nombre;
   const l: string[] = [`*${fechaLarga(s.fecha)} · ${d.titulo}*${gym ? ` · ${gym}` : ''}`];
-  for (const id of new Set([...d.bloques.flat(), ...Object.keys(s.ex)])) {
+  for (const id of idsSesion(s)) {
     const ex = ejercicio(id);
     if (!ex) continue;
     const series = s.ex[id];
@@ -133,7 +133,7 @@ export function informeClaude(d: {
   for (const s of recientes) {
     const gym = d.ajustes.gimnasios.find((g) => g.id === s.gym)?.nombre ?? 'gimnasio sin confirmar';
     l.push(`### ${fechaLarga(s.fecha)} · ${getDia(s.dia).nombre} · ${gym}${s.descarga ? ' · descarga' : ''}`);
-    for (const id of new Set([...getDia(s.dia).bloques.flat(), ...Object.keys(s.ex)])) {
+    for (const id of idsSesion(s)) {
       const ex = ejercicio(id);
       if (!ex) continue;
       const sus = s.sustituto?.[id];

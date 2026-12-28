@@ -33,11 +33,11 @@ export function Notas() {
   return (
     <div class="vista">
       <header class="cab">
-        <h1 class="vista-titulo">Notas</h1>
-        <p class="dia-meta">{__CLAUDE__ ? 'Lo que apuntes aquí lo lee Claude en cada conversación' : 'Sensaciones y correcciones para revisar con Claude'}</p>
+        <h1 class="vista-titulo">{__CLAUDE__ ? 'Tus notas' : 'Notas'}</h1>
+        <p class="dia-meta">{__CLAUDE__ ? 'Claude las lee. Para contarle algo nuevo, usa la pestaña Claude.' : 'Sensaciones y correcciones para revisar con Claude'}</p>
       </header>
 
-      <section class="tarjeta">
+      {!__CLAUDE__ && <section class="tarjeta">
         <div class="chips">
           {TIPOS.map((t) => (
             <button key={t.id} class={`chip ${tipo === t.id ? 'activo' : ''}`} onClick={() => setTipo(t.id)}>{t.nombre}</button>
@@ -45,7 +45,7 @@ export function Notas() {
         </div>
         <textarea class="campo" rows={4} placeholder={TIPOS.find((t) => t.id === tipo)!.ayuda} value={texto} onInput={(e) => setTexto((e.target as HTMLTextAreaElement).value)} />
         <button class="btn btn-prim btn-ancho" disabled={!texto.trim()} onClick={anadir}>Guardar nota</button>
-      </section>
+      </section>}
 
       {!__CLAUDE__ && (
         <section class="tarjeta tarjeta-accion">
@@ -82,7 +82,7 @@ export function Notas() {
       )}
 
       <section class="tarjeta">
-        <h2 class="tarjeta-tit">Correcciones por ejercicio</h2>
+        <h2 class="tarjeta-tit">Por ejercicio</h2>
         <p class="nota-pie">Se editan desde la ficha de cada ejercicio.</p>
         {correcciones.map((e) => (
           <button key={e.id} class="mini-fila" onClick={() => ir({ v: 'ejercicio', id: e.id })}>

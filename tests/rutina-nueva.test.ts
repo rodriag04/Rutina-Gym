@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import historial from '../datos/sesiones.json';
 import { DIAS, EJERCICIOS, dia, duracionEstimada, ejercicio, equivalente } from '../src/data/rutina';
 import { ESCALONES_POR_DEFECTO, Escalera } from '../src/lib/cargas';
+import { resumenSesion } from '../src/lib/analisis';
 import { fatigaEnDia, fatigaEnSesion, solape } from '../src/lib/fatiga';
 import { planificar, type ContextoPlan } from '../src/lib/progresion';
 import type { Serie, Sesion } from '../src/lib/tipos';
@@ -48,6 +49,20 @@ describe('rutina del 16 dic', () => {
     expect(p.series.map((x) => x.reps)).toEqual([10, 9, 8]);
     expect(planificar(ex('alt-3'), ctx('alt-3', [])).decision).toBe('nuevo');
   });
+  it('una sola superserie: bayesiano + extensión sobre la cabeza, el martes', () => {
+    expect(DIAS.flatMap((d) => d.bloques.filter((b) => b.length > 1).map((b) => [d.id, ...b]))).toEqual([['br', 'jue-3a', 'jue-3b']]);
+    // Los demás descansan de verdad: al menos 1 min.
+    for (const d of DIAS) for (const id of d.bloques.filter((b) => b.length === 1).flat()) expect(ex(id).descanso, id).toBeGreaterThanOrEqual(60);
+  });
+  it('trasnuca el jueves; la polea alta sale y sigue en el historial', () => {
+    expect(dia('tb').bloques.flat()).toContain('lun-5');
+    expect(ex('lun-6').retirado).toBeTruthy();
+    const s = ses('2026-12-23', 'tb', { 'lun-2': [[50, 9], [50, 9], [50, 8], [50, 8]], 'lun-6': [[32, 12], [32, 11], [32, 10]] });
+    const r = resumenSesion(s, [s]);
+    expect(r.hechas).toBe(7);
+    // Ese día la trasnuca aún no tocaba: no sale como "sin hacer".
+    expect(r.sinHacer.map((e) => e.id)).not.toContain('lun-5');
+  });
   it('ningún día pasa de 1 h 15', () => {
     for (const d of DIAS) expect(duracionEstimada(d.id), d.id).toBeLessThanOrEqual(75);
   });
@@ -71,6 +86,16 @@ describe('cansancio por orden', () => {
     expect(fatigaEnDia('jue-2', 'br')).toBeCloseTo(1 - 0.015 * 1.5, 4);
     const s = ses('2026-12-10', 'jue', { 'jue-1': [[38.5, 10], [38.5, 9]], 'jue-2': [[70.5, 8], [70.5, 8]] });
     expect(fatigaEnSesion('jue-2', s)).toBe(1);
+  });
+});
+
+describe('orden guardado', () => {
+  it('la base de Claude devuelve los ejercicios por orden alfabético: el cansancio sale del orden del día', () => {
+    const x3 = (kg: number): [number, number][] => [[kg, 10], [kg, 10], [kg, 10]];
+    const alfabetico = ses('2026-12-23', 'tb', { 'lun-2': x3(50), 'mar-3': x3(50), 'mar-4': x3(45), 'mar-5': x3(12) });
+    // El curl inclinado va segundo, antes de la espalda: llega fresco.
+    expect(fatigaEnSesion('mar-5', alfabetico)).toBe(1);
+    expect(fatigaEnSesion('mar-3', alfabetico)).toBeLessThan(1);
   });
 });
 
