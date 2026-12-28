@@ -16,6 +16,13 @@ export const CAMBIOS_RUTINA = perfil.cambios;
 
 const porId = new Map(EJERCICIOS.map((e) => [e.id, e]));
 export const ejercicio = (id: string): Ejercicio | undefined => porId.get(id);
+/** Un ejercicio por su id o por el de su variante ("lun-3v"). */
+export function conVariante(id: string): { principal: Ejercicio; esVariante: boolean } | undefined {
+  const e = porId.get(id);
+  if (e) return { principal: e, esVariante: false };
+  const p = EJERCICIOS.find((x) => x.variante?.id === id);
+  return p && { principal: p, esVariante: true };
+}
 export const dia = (id: DiaId): Dia => TODOS_DIAS.find((d) => d.id === id) ?? DIAS[0];
 /** Día al que equivale otro (el alternativo cuenta como domingo). */
 export const equivalente = (id: DiaId): DiaId => perfil.equivalencias?.[id] ?? id;

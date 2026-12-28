@@ -3,6 +3,9 @@ const DIAS_SEM = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes
 
 export const kg = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1).replace('.', ','));
 
+/** "27,5 kg" o, si la máquina no pone kg, "agujero 7". */
+export const pesoTxt = (n: number, u: 'kg' | 'num' = 'kg') => (u === 'num' ? `agujero ${kg(n)}` : `${kg(n)} kg`);
+
 export const hoyISO = () => isoLocal(new Date());
 export function isoLocal(d: Date) {
   const z = (n: number) => String(n).padStart(2, '0');

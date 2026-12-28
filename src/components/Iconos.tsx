@@ -29,6 +29,9 @@ export const IcoVideo = (p: { size?: number }) => <I {...p} d="M4 6h11v12H4zM15 
 export const IcoDescarga = (p: { size?: number }) => <I {...p} d="M12 4v11M8 11l4 4 4-4M5 20h14" />;
 export const IcoSubir = (p: { size?: number }) => <I {...p} d="M12 20V9M8 13l4-4 4 4M5 4h14" />;
 export const IcoChat = (p: { size?: number }) => <I {...p} d="M4 5h16v11H9l-5 4zM8 9.5h8M8 12.5h5" />;
+export const IcoCambio = (p: { size?: number }) => <I {...p} d="M4 8h13M14 4.5L17.5 8 14 11.5M20 16H7M10 12.5L6.500 16l3.500 3.500" />;
+export const IcoAbajo = (p: { size?: number }) => <I {...p} sw={2} d="M6 9.500l6 6 6-6" />;
+export const IcoLugar = (p: { size?: number }) => <I {...p} d="M12 21s7-6.300 7-11.500a7 7 0 1 0-14 0C5 14.700 12 21 12 21zM12 7.200a2.500 2.500 0 1 0 0 5a2.500 2.500 0 1 0 0-5" />;
 export const IcoCamara = (p: { size?: number }) => <I {...p} d="M4 8h3l2-3h6l2 3h3v11H4zM12 10.5a3 3 0 1 0 0 6a3 3 0 1 0 0-6" />;
 export const IcoEnviar = (p: { size?: number }) => <I {...p} sw={2.2} d="M12 19V5M6 11l6-6 6 6" />;
 

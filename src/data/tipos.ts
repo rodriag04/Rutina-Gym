@@ -2,7 +2,7 @@ import type { MusculoId } from './musculos';
 import type { Gimnasio, Medida, Sesion } from '../lib/tipos';
 
 export type DiaId = string;
-export type Carga = 'mancuerna' | 'polea-lb' | 'polea-kg' | 'barra' | 'lastre' | 'corporal';
+export type Carga = 'mancuerna' | 'polea-lb' | 'polea-kg' | 'barra' | 'discos' | 'lastre' | 'corporal';
 
 /**
  * Otro ejercicio que trabaja lo mismo, para cuando la máquina está ocupada o no apetece.
@@ -29,6 +29,12 @@ export interface Variante {
   porLado?: boolean;
   /** Qué significa el kg (p. ej. "kg = cada polea"). */
   kgNota?: string;
+  /** Figura animada propia (por defecto, la del principal). */
+  anim?: string;
+  musculos?: { p: MusculoId[]; s: MusculoId[] };
+  claves?: string[];
+  /** Otras formas en que ya se apuntó a mano esta misma máquina. */
+  alias?: string[];
 }
 
 export interface Ejercicio {
@@ -66,6 +72,8 @@ export interface Ejercicio {
   desde?: string;
   /** Se hace primero con un lado y luego con el otro. */
   porLado?: boolean;
+  /** Hace falta un compañero para colocar el peso: la app ofrece "Sin ayuda". */
+  ayuda?: boolean;
   variante?: Variante;
 }
 

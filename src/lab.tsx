@@ -9,7 +9,7 @@ import './styles/figuras.css';
 
 function Lab() {
   const solo = new URLSearchParams(location.search).get('solo');
-  const ids = Object.keys(ANIMACIONES).filter((k) => !solo || k === solo);
+  const ids = Object.keys(ANIMACIONES).filter((k) => !solo || solo.split(',').includes(k));
   return (
     <div style="padding:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
       {new URLSearchParams(location.search).get('mapa') ? (

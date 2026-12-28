@@ -2,7 +2,7 @@ import type { VNode } from 'preact';
 import { desde, type Articulaciones, type ArticulacionesF, type P, type PoseFrente, type PoseLado } from './figura';
 
 export type Resalte = 'brazo-del' | 'brazo-tras' | 'antebrazo' | 'pecho' | 'espalda' | 'hombro' | 'muslo-del' | 'muslo-tras' | 'gemelo' | 'gluteo' | 'abdomen';
-export type ResalteF = 'hombro' | 'pecho' | 'dorsal' | 'aductor' | 'gluteo-lado' | 'abdomen';
+export type ResalteF = 'hombro' | 'pecho' | 'dorsal' | 'aductor' | 'aductor-i' | 'gluteo-lado' | 'gluteo-i' | 'abdomen';
 
 export interface DefLado {
   vista: 'lado';
@@ -628,6 +628,262 @@ export const ANIMACIONES: Record<string, DefAnim> = {
       </g>
     ),
     frente: (j) => <Disco m={j.mano} r={7} />
+  },
+
+  // ── Variantes ──
+  'press-inclinado-maquina': {
+    vista: 'lado',
+    A: { cadera: [112, 130], tronco: -114, cabeza: 4, brazo: { codo: [84, 112], mano: [102, 93] }, pierna: { m: 4, t: 92, p: 0 } },
+    B: { cadera: [112, 130], tronco: -114, cabeza: 4, brazo: { codo: [112, 64], mano: [130, 45] }, pierna: { m: 4, t: 92, p: 0 } },
+    musculo: ['pecho', 'hombro'],
+    fondo: (j) => (
+      <g>
+        <Pad a={[101, 140]} b={[73, 74]} w={8} />
+        <Asiento x1={100} x2={136} y={139} />
+        <Palanca de={[182, 14]} a={j.mano} w={4} />
+        <line class="eq-fino" x1="182" y1="14" x2="182" y2={SUELO} />
+      </g>
+    ),
+    frente: (j) => <Asa m={j.mano} />
+  },
+  'press-convergente': {
+    vista: 'lado',
+    A: { cadera: [104, 128], tronco: -95, brazo: { codo: [76, 88], mano: [101, 84] }, pierna: { m: 5, t: 92, p: 0 } },
+    B: { cadera: [104, 128], tronco: -95, brazo: { codo: [128, 82], mano: [155, 82] }, pierna: { m: 5, t: 92, p: 0 } },
+    musculo: ['pecho', 'hombro'],
+    fondo: (j) => {
+      const pivote: P = [70, 14];
+      const m: P = [(pivote[0] + j.mano[0]) / 2, (pivote[1] + j.mano[1]) / 2];
+      return (
+        <g>
+          <Pad a={[88, 136]} b={[82, 62]} w={8} />
+          <Asiento x1={84} x2={124} y={137} />
+          <line class="eq-fino" x1="66" y1="14" x2="66" y2={SUELO} />
+          <Palanca de={pivote} a={j.mano} w={4} />
+          <Disco m={m} r={11} />
+        </g>
+      );
+    },
+    frente: (j) => <Asa m={j.mano} />
+  },
+  'cruce-poleas': {
+    vista: 'frente',
+    A: { cx: 120, cadera: 95, bi: { codo: [74, 53], mano: [49, 48] } },
+    B: { cx: 120, cadera: 95, bi: { codo: [88, 69], mano: [113, 66] } },
+    musculo: ['pecho'],
+    fondo: () => (
+      <g>
+        <Torre x={16} />
+        <Torre x={224} />
+      </g>
+    ),
+    frente: (j) => (
+      <g>
+        <Cable de={[22, 48]} a={j.manoI} />
+        <Cable de={[218, 48]} a={j.manoD} />
+        <Asa m={j.manoI} />
+        <Asa m={j.manoD} />
+      </g>
+    )
+  },
+  'extension-mancuerna': {
+    vista: 'lado',
+    A: { cadera: [104, 130], tronco: -92, cabeza: 4, brazo: { h: -82, c: -236 }, pierna: { m: 4, t: 92, p: 0 } },
+    B: { cadera: [104, 130], tronco: -92, cabeza: 4, brazo: { h: -84, c: -90 }, pierna: { m: 4, t: 92, p: 0 } },
+    musculo: ['brazo-tras'],
+    fondo: () => (
+      <g>
+        <Pad a={[92, 138]} b={[89, 92]} w={8} />
+        <Asiento x1={86} x2={126} y={139} />
+      </g>
+    ),
+    frente: (j) => <Mancuerna m={desde(j.mano, j.angAntebrazo, 3)} ang={j.angAntebrazo + 90} />
+  },
+  'pushdown-un-brazo': {
+    vista: 'lado',
+    unBrazo: true,
+    A: { cadera: [112, 96], tronco: -84, brazo: { h: 94, c: -22 }, pierna: { m: 86, t: 94, p: 0 }, pierna2: { m: 98, t: 92, p: 0 } },
+    B: { cadera: [112, 96], tronco: -84, brazo: { h: 92, c: 88 }, pierna: { m: 86, t: 94, p: 0 }, pierna2: { m: 98, t: 92, p: 0 } },
+    musculo: ['brazo-tras'],
+    fondo: () => <Torre x={192} />,
+    frente: (j) => (
+      <g>
+        <Cable de={[188, 22]} a={j.mano} />
+        <Asa m={j.mano} />
+      </g>
+    )
+  },
+  'remo-maquina-vertical': {
+    vista: 'lado',
+    A: { cadera: [90, 128], tronco: -72, brazo: { mano: [152, 100], flex: 1 }, pierna: { m: 15, t: 92, p: 0 } },
+    B: { cadera: [90, 128], tronco: -72, brazo: { codo: [82, 104], mano: [107, 110] }, pierna: { m: 15, t: 92, p: 0 } },
+    musculo: ['espalda', 'brazo-del'],
+    fondo: () => (
+      <g>
+        <Asiento x1={66} x2={104} y={138} />
+        <line class="eq-fino" x1="120" y1="112" x2="120" y2={SUELO} />
+      </g>
+    ),
+    medio: () => <Pad a={[113, 118]} b={[120, 92]} w={9} />,
+    frente: (j) => (
+      <g>
+        <Palanca de={[178, 30]} a={j.mano} w={4} />
+        <Pad a={[j.mano[0], j.mano[1] - 7]} b={[j.mano[0], j.mano[1] + 7]} w={5} />
+      </g>
+    )
+  },
+  'remo-polea-abierto': {
+    vista: 'lado',
+    A: { cadera: [78, 142], tronco: -84, brazo: { codo: [106, 92], mano: [132, 96] }, pierna: { pie: [146, 152], flex: -1, p: -78 } },
+    B: { cadera: [78, 142], tronco: -94, brazo: { codo: [60, 100], mano: [90, 104] }, pierna: { pie: [146, 152], flex: -1, p: -78 } },
+    musculo: ['espalda', 'hombro'],
+    fondo: () => (
+      <g>
+        <Pad a={[52, 150]} b={[112, 150]} />
+        <Pata x={60} y={150} />
+        <Pata x={104} y={150} />
+        <rect class="eq-suave" x="150" y="128" width="14" height="49" rx="3" />
+      </g>
+    ),
+    frente: (j) => (
+      <g>
+        <Cable de={[164, 112]} a={j.mano} />
+        <circle class="eq" cx={j.mano[0]} cy={j.mano[1]} r="5" />
+      </g>
+    )
+  },
+  'pullover-mancuerna': {
+    vista: 'lado',
+    A: { cadera: [150, 128], tronco: 180, cabeza: 0, brazo: { h: -168, c: -160 }, pierna: { m: 10, t: 96, p: 0 } },
+    B: { cadera: [150, 128], tronco: 180, cabeza: 0, brazo: { h: -86, c: -92 }, pierna: { m: 10, t: 96, p: 0 } },
+    musculo: ['espalda', 'pecho'],
+    fondo: () => (
+      <g>
+        <Pad a={[66, 138]} b={[160, 138]} />
+        <Pata x={78} y={138} />
+        <Pata x={150} y={138} />
+      </g>
+    ),
+    frente: (j) => <Mancuerna m={desde(j.mano, j.angAntebrazo, 3)} ang={j.angAntebrazo + 90} />
+  },
+  'martillo-polea': curlDePie({
+    musculo: ['brazo-del', 'antebrazo'],
+    fondo: () => <Torre x={196} />,
+    frente: (j) => {
+      const a = desde(j.mano, j.angAntebrazo + 90, 8);
+      const b = desde(j.mano, j.angAntebrazo - 90, 8);
+      return (
+        <g>
+          <Cable de={[192, 168]} a={a} />
+          <line class="eq" x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke-width="4" />
+        </g>
+      );
+    }
+  }),
+  'curl-barra': curlDePie({ frente: (j) => <Disco m={j.mano} r={11} /> }),
+  'predicador-maquina': {
+    vista: 'lado',
+    A: { cadera: [92, 132], tronco: -80, brazo: { h: 52, c: 58 }, pierna: { m: 8, t: 88, p: 0 } },
+    B: { cadera: [92, 132], tronco: -80, brazo: { h: 52, c: -78 }, pierna: { m: 8, t: 88, p: 0 } },
+    musculo: ['brazo-del'],
+    fondo: () => (
+      <g>
+        <Asiento x1={74} x2={110} y={142} />
+        <Torre x={186} y={70} />
+      </g>
+    ),
+    medio: (j) => {
+      const pa = desde(desde(j.hombro, 142, 9), 52, 6);
+      const pb = desde(desde(j.codo, 142, 9), 52, 8);
+      return (
+        <g>
+          <Pad a={pa} b={pb} w={11} />
+          <line class="eq-fino" x1={pb[0] - 4} y1={pb[1]} x2={pb[0] - 4} y2={SUELO} />
+        </g>
+      );
+    },
+    frente: (j) => (
+      <g>
+        <line class="eq-fino" x1={j.codo[0]} y1={j.codo[1] + 5} x2="186" y2={j.codo[1] + 5} />
+        <Palanca de={[j.codo[0], j.codo[1] + 5]} a={desde(j.mano, j.angAntebrazo + 90, 6)} w={4} />
+        <Asa m={j.mano} />
+      </g>
+    )
+  },
+  'pajaros-mancuerna': {
+    vista: 'lado',
+    A: { cadera: [92, 116], tronco: -36, cabeza: -6, brazo: { codo: [132, 115], mano: [133, 141] }, pierna: { pie: [84, 174], flex: -1, p: 0 } },
+    B: { cadera: [92, 116], tronco: -36, cabeza: -6, brazo: { codo: [116, 70], mano: [98, 53] }, pierna: { pie: [84, 174], flex: -1, p: 0 } },
+    musculo: ['hombro', 'espalda'],
+    fondo: () => (
+      <g>
+        <Pad a={[96, 134]} b={[146, 98]} w={8} />
+        <Pata x={120} y={118} />
+        <line class="eq-fino" x1="92" y1={SUELO} x2="150" y2={SUELO} />
+      </g>
+    ),
+    frente: (j) => <Disco m={j.mano} r={6} />
+  },
+  'prensa-discos': {
+    vista: 'lado',
+    A: { cadera: [70, 140], tronco: -150, cabeza: 10, brazo: { h: 70, c: 20 }, pierna: { pie: [106, 104], flex: -1, p: -130 } },
+    B: { cadera: [70, 140], tronco: -150, cabeza: 10, brazo: { h: 70, c: 20 }, pierna: { pie: [126, 87], flex: -1, p: -130 } },
+    musculo: ['muslo-del', 'gluteo'],
+    fondo: () => (
+      <g>
+        <Prensa />
+        <line class="eq-suave-l" x1="112" y1="146" x2="222" y2="54" />
+        <Pata x={214} y={62} />
+      </g>
+    ),
+    frente: (j) => {
+      const c = desde([(j.tobillo[0] + j.punta[0]) / 2, (j.tobillo[1] + j.punta[1]) / 2], -40, 5);
+      const e = desde(c, -40, 22);
+      return (
+        <g>
+          <Pad a={c} b={e} w={5} />
+          <Pad a={desde(c, -130, 18)} b={desde(c, 50, 16)} w={6} />
+          <Disco m={e} r={15} />
+        </g>
+      );
+    }
+  },
+  'prensa-baja': {
+    vista: 'lado',
+    A: { cadera: [70, 140], tronco: -150, cabeza: 10, brazo: { h: 70, c: 20 }, pierna: { pie: [113, 113], flex: -1, p: -130 } },
+    B: { cadera: [70, 140], tronco: -150, cabeza: 10, brazo: { h: 70, c: 20 }, pierna: { pie: [134, 96], flex: -1, p: -130 } },
+    musculo: ['muslo-del'],
+    fondo: () => <Prensa />,
+    frente: (j) => {
+      const c = desde([(j.tobillo[0] + j.punta[0]) / 2, (j.tobillo[1] + j.punta[1]) / 2], -40, 5);
+      return <Pad a={desde(c, -130, 30)} b={desde(c, 50, 7)} w={6} />;
+    }
+  },
+  'aductor-polea': {
+    vista: 'frente',
+    A: { cx: 124, cadera: 94, bi: { a: 58, c: 96 }, bd: { codo: [165, 66], mano: [142, 86] }, piernas: { i: 26, d: 2 } },
+    B: { cx: 124, cadera: 94, bi: { a: 58, c: 96 }, bd: { codo: [165, 66], mano: [142, 86] }, piernas: { i: -16, d: 2 } },
+    musculo: ['aductor-i'],
+    fondo: () => <Torre x={40} />,
+    frente: (j) => (
+      <g>
+        <Cable de={[44, 168]} a={[j.pieI[0], j.pieI[1] - 6]} />
+        <Pad a={[j.pieI[0] - 5, j.pieI[1] - 6]} b={[j.pieI[0] + 5, j.pieI[1] - 6]} w={6} />
+      </g>
+    )
+  },
+  'abductor-polea': {
+    vista: 'frente',
+    A: { cx: 124, cadera: 94, bi: { codo: [83, 66], mano: [106, 86] }, bd: { a: 58, c: 96 }, piernas: { i: -8, d: 2 } },
+    B: { cx: 124, cadera: 94, bi: { codo: [83, 66], mano: [106, 86] }, bd: { a: 58, c: 96 }, piernas: { i: 32, d: 2 } },
+    musculo: ['gluteo-i'],
+    fondo: () => <Torre x={208} />,
+    frente: (j) => (
+      <g>
+        <Cable de={[204, 168]} a={[j.pieI[0], j.pieI[1] - 6]} />
+        <Pad a={[j.pieI[0] - 5, j.pieI[1] - 6]} b={[j.pieI[0] + 5, j.pieI[1] - 6]} w={6} />
+      </g>
+    )
   }
 };
 

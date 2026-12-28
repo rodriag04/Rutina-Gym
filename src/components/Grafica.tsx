@@ -31,6 +31,12 @@ export function Grafica({ puntos, alto = 170, unidad = 'kg', titulo }: { puntos:
   }, []);
 
   if (puntos.length === 0) return <p class="vacio">Sin datos todavía.</p>;
+  if (puntos.length === 1)
+    return (
+      <div class="grafica" ref={ref}>
+        <p class="g-uno"><strong class="num">{puntos[0].etiqueta}</strong> el {fechaCorta(puntos[0].fecha)}. La línea sale a partir del segundo día.</p>
+      </div>
+    );
   const m = { i: 34, d: 14, a: 12, b: 24 };
   const xs = puntos.map((p) => desdeISO(p.fecha).getTime());
   const x0 = Math.min(...xs);
@@ -77,7 +83,7 @@ export function Grafica({ puntos, alto = 170, unidad = 'kg', titulo }: { puntos:
           <circle key={i} class={`g-punto ${i === sel ? 'g-punto-sel' : ''}`} cx={p[0]} cy={p[1]} r={i === sel || i === ultimo ? 5 : 4} />
         ))}
         {!s && (
-          <text class="g-valor" x={Math.min(pts[ultimo][0], ancho - m.d)} y={pts[ultimo][1] - 10} text-anchor="end">
+          <text class="g-valor" x={Math.min(pts[ultimo][0], ancho - m.d)} y={ultimo > 0 && pts[ultimo - 1][1] < pts[ultimo][1] - 2 && pts[ultimo][1] + 20 < alto - m.b ? pts[ultimo][1] + 20 : Math.max(m.a, pts[ultimo][1] - 10)} text-anchor="end">
             {puntos[ultimo].etiqueta}
           </text>
         )}

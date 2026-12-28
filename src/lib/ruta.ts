@@ -26,6 +26,12 @@ addEventListener('hashchange', () => {
 export function ir(r: Ruta) {
   location.hash = 'id' in r ? `/${r.v}/${encodeURIComponent(r.id)}` : `/${r.v}`;
 }
+/** Cambia de pantalla sin dejar la anterior en el historial (pestañas dentro de una ficha). */
+export function cambiar(r: Ruta) {
+  const h = 'id' in r ? `/${r.v}/${encodeURIComponent(r.id)}` : `/${r.v}`;
+  history.replaceState(null, '', `#${h}`);
+  ruta.value = leer();
+}
 export function volver(defecto: Ruta = { v: 'entrenar' }) {
   if (history.length > 1) history.back();
   else ir(defecto);

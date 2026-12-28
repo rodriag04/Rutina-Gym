@@ -48,8 +48,8 @@ export function Descanso() {
       <div class="descanso-contenido">
         <div class="descanso-tiempo num">{fin ? 'Ya' : mmss(resta)}</div>
         <div class="descanso-texto">
-          <strong>{fin ? 'A por la siguiente' : 'Descanso'}</strong>
-          <span>{d.texto}</span>
+          {fin && <strong>A por la siguiente</strong>}
+          <span class={fin ? '' : 'descanso-que'}>{d.texto}</span>
         </div>
         {!fin && (
           <>

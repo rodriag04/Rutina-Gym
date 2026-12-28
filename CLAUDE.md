@@ -2,7 +2,7 @@
 
 Exportado el 17 nov 2026 desde el proyecto "Rutina Gym" de Claude. Ese proyecto sigue activo en paralelo.
 
-## Estado del repositorio (16 dic 2026)
+## Estado del repositorio (28 dic 2026)
 
 - App nueva: PWA con Vite + Preact + TypeScript, sin backend. Datos en IndexedDB del móvil (copia mínima en localStorage). Ver `README.md`.
 - Publicada en https://rodriag04.github.io/Rutina-Gym/ (GitHub Pages). Cada push a la rama principal la vuelve a publicar con `.github/workflows/publicar.yml`.
@@ -18,6 +18,15 @@ Exportado el 17 nov 2026 desde el proyecto "Rutina Gym" de Claude. Ese proyecto 
 - Código: `src/data/rutina.ts` (ejercicios, días, músculos, técnica, cambios), `src/data/musculos.ts`, `src/lib/progresion.ts` (reglas de peso y reps), `src/lib/analisis.ts` (avisos, descarga, saltos, series semanales), `src/components/animaciones.tsx` (figuras), `src/components/MapaMuscular.tsx`.
 - Del paquete original solo llegó este archivo. `app-actual/`, `imagenes/`, `memoria-proyecto/`, `rutina/` y `datos/plan-*.json` no están. `datos/sesiones.json` y `datos/series.csv` se reconstruyeron desde el historial de abajo (13 sesiones, 244 series; lo comprueban los tests y la app al importar).
 - Rutina nueva y motor autorregulado (16 dic): ver "Rutina vigente" y "Reglas de progresión". La versión de Claude arranca desde una copia local (`rodrigo-copia-local` en localStorage) y sincroniza después con la base del artifact.
+- Cabra, agujeros y "Contar a Claude" (28 dic). Rodrigo usa solo la versión de Claude:
+  - Cada gimnasio lleva sus escalones y su lista `sinKg` (máquinas que se apuntan por agujeros) en `gimnasios` del perfil y en Ajustes. `completarAjustes` mezcla lo guardado con lo nuevo del perfil sin pisar lo suyo. `gymHoy()` = el de la última sesión si es de hace 21 días o menos.
+  - Agujeros: la sesión guarda `unidades[id] = 'num'` y el "kg" de esas series es el número del agujero. Nunca se compara con kg.
+  - `marcas[id]`: `sin-ayuda`, `cansado`, `molestia`… Si ese día salió peor, el motor no lo usa para bajar el peso. Con "sin ayuda" el press va con un escalón menos, recto y hasta 12 reps.
+  - `sustitutoHabitual(id, gym)`: si en ese gimnasio siempre hace la variante (prensa de discos y femoral tumbado en Cabra), sale ya puesta.
+  - Sitios para contar cosas: botón "Contar a Claude" en cada ejercicio, icono de mensaje junto a Terminar (la sesión entera), pestaña Claude y notas al terminar. Todo va a la misma conversación (`src/lib/charla.ts`).
+  - La variante tiene su ficha (`#/ejercicio/lun-3v`) con figura, músculos, técnica y gráfica propias.
+  - Datos: lo que Claude no ha confirmado queda en `rodrigo-pendientes` (localStorage) y se sube solo (`src/lib/nube.ts`, `tests/nube.test.ts`). Copia automática semanal en `copias/auto-a|b-*`. Papelera de 30 sesiones en Ajustes. Copia manual del 28 dic antes de tocar nada: `copias/2026-12-28-sesiones` y `copias/2026-12-28-app` (32 sesiones, 619 series).
+  - Código nuevo: `src/lib/plan.ts` (plan de un ejercicio con gimnasio, unidad y variante), `enCurso.ts`, `curva.ts`, `charla.ts`, `figuras.ts`; componentes `TarjetaEjercicio`, `Contar`, `SelectorPeso`, `SelectorGym`, `Dialogo`, `Compartir`.
 - Gimnasio en las sesiones importadas: 29 oct y 2 nov = otro; 3 nov = sin confirmar (null); el resto = Sevilla sin confirmar. La app pide confirmarlo en Historial.
 
 ## Quién soy
@@ -83,8 +92,9 @@ Motor autorregulado desde el 16 dic (`src/lib/progresion.ts`, `src/lib/fatiga.ts
 - Sube si llegaste al máximo (1.ª en máximo, resto a 1) o si con el siguiente escalón te sobran reps. Si el siguiente escalón es un salto de más del 10 %, antes sube reps hasta máximo+3.
 - Como mucho +2 reps por serie respecto a la última vez con el mismo peso. Si hoy el orden te deja más fresco que la última vez, cuenta la mitad de esa ventaja.
 - Copias repetidas de una sesión se ignoran.
+- Desde el 28 dic: si no hay datos en el gimnasio de hoy, usa los más recientes de otro y lo dice. Si subiste el peso serie a serie, cuenta la mejor. Durante la sesión, si una serie se queda corta o te sobran reps, propone el peso de las siguientes (`ajusteVivo`).
 - Revisión de Claude al guardar cada sesión (`src/lib/revision.ts`, `revisarAlGuardar` en `src/lib/asistente.ts`): lee la sesión, notas, energía y molestias y puede poner ajustes de peso para la próxima vez (`app/revision`). Un ajuste caduca en cuanto se vuelve a guardar ese ejercicio. Desde el chat: herramienta `ajustar_peso`.
-- Revisión nocturna (tarea programada, 23:43 hora de Madrid): exporta la base del artifact y ejecuta `npx vite-node scripts/revision-noche.ts <carpeta>`. Si la última sesión no tiene revisión, la hace y la guarda en `app/revision` (`--validar` comprueba el JSON).
+- Revisión nocturna (tarea programada, 23:43 hora de Madrid): guarda la salida de `db_list` de `sesiones` y `app` como `sesiones.txt` y `app.txt` y ejecuta `npx vite-node scripts/revision-noche.ts <carpeta>`. Si la última sesión no tiene revisión, la hace y la guarda en `app/revision` (`--validar` comprueba el JSON).
 
 Reglas que siguen igual:
 - Calentamiento: 5 min de bici o elíptica + series de aproximación en el primer ejercicio pesado. Los calentamientos NO se apuntan.
@@ -96,7 +106,7 @@ Reglas que siguen igual:
 - Descarga solo si en 2 sesiones seguidas pierdo reps en 2 o más ejercicios: semana suave, mismos pesos, la mitad de series, nada al fallo.
 - Si dos lunes seguidos bajo en los presses, quitar el tríceps del domingo.
 - Poleas y máquinas de mi Basic-Fit van en escalones de ~4,5 kg (32, 36, 41, 45, 50, 54,5, 59, 64, 68, 73), a veces con placa extra de ~2,3 (34,5, 61,5).
-- Próxima revisión con medidas: 26 nov 2026 (brazo contraído, cintura a la altura del ombligo, peso en ayunas).
+- Revisión con medidas pendiente desde el 26 nov 2026 (brazo contraído, cintura a la altura del ombligo, peso en ayunas).
 
 ## Gimnasios
 
@@ -104,6 +114,9 @@ Reglas que siguen igual:
 - Desde el 19 nov entreno en el Basic-Fit de Luis Montoto (Sevilla): ahí sí hay máquina de fondos; en el otro Basic-Fit de Sevilla hago extensión en polea en su lugar. En la app: `montoto` (por defecto), `sevilla` ("el otro"), `otro`.
 - Sesiones apuntadas en la app nueva (todas en Luis Montoto): 19 nov (jueves), 23 nov (rutina del martes), 24 nov (rutina del jueves, con press militar extra: solo 2 series de laterales, con mancuerna = variante), 26 nov (rutina del lunes: press inclinado todo con 26 sin compañero, no cuenta para la progresión; aperturas → cruce de poleas = variante). Están en la versión de Claude (17 sesiones, 323 series).
 - Del 29 nov al 15 dic, 10 sesiones más en la versión de Claude (todas en Luis Montoto salvo el 4 dic, domingo en el gimnasio del pueblo: prensa de discos, femoral tumbado y tríceps unilateral, marcados como "hecho en su lugar"). Cinco copias repetidas por doble toque al guardar (30 nov, 1 dic ×2, 9 y 10 dic), borradas el 16 dic con su permiso (copia en `datos/copias-borradas-2026-12-16.json`). Desde el 16 dic cada sesión nueva tiene id fijo y el botón se bloquea mientras guarda.
+- Vacaciones de Navidad: entreno en el gimnasio de Cabra (`cabra`). Mancuernas de 2,5 en 2,5 kg; poleas de 4,5 en 4,5; press plano, aperturas y remo en máquina no ponen kg: se cuentan agujeros. Prensa de discos (kg = discos, sin el carro). Sesiones de Cabra: 4, 21, 22, 23 y 28 dic (el 28 dic se les puso el gimnasio, antes "otro"; series y notas intactas).
+- 28 dic: press inclinado sin ayuda (25×12, 27,5×7…): marcado, no baja el peso. El 26 nov, igual.
+- Por confirmar: en el predicador de Cabra (22 dic: 15 y 12,5) seguramente apunté solo un lado sin la barra.
 - 12 nov (jueves): Sevilla, seguro.
 - 29 oct (jueves): otro gimnasio (fondos 64, predicador 36, laterales 9).
 - 2 nov: otro gimnasio (nota: el pullover "seguro mal").

@@ -1,0 +1,52 @@
+// Figura para un ejercicio escrito a mano ("prensa de discos", "tríceps unilateral en polea alta"…).
+const REGLAS: [RegExp, string][] = [
+  [/prensa.*(disco|45|inclinad)|(disco|45|inclinad).*prensa/, 'prensa-discos'],
+  [/prensa/, 'prensa'],
+  [/hack|jaca/, 'hack'],
+  [/femoral.*(tumbad|prone)|(tumbad|prone).*femoral|leg curl/, 'femoral-tumbado'],
+  [/femoral|isquio/, 'femoral'],
+  [/cuadriceps|extension(es)? de pierna|leg extension/, 'extension-cuadriceps'],
+  [/gemelo.*prensa/, 'gemelos'],
+  [/gemelo|soleo/, 'gemelos-pie'],
+  [/aductor/, 'aductores'],
+  [/abduc|gluteo medio/, 'abductores'],
+  [/dominada/, 'dominadas'],
+  [/pullover.*(mancuern|banco)/, 'pullover-mancuerna'],
+  [/pullover/, 'pullover'],
+  [/jalon|lat pull/, 'jalon'],
+  [/face ?pull/, 'face-pull'],
+  [/remo.*mancuern/, 'remo-mancuerna'],
+  [/remo.*(maquina|apoyo)/, 'remo-maquina'],
+  [/remo/, 'remo-polea'],
+  [/pajaro|invertid|posterior/, 'pajaros'],
+  [/lateral.*polea|polea.*lateral/, 'laterales-polea'],
+  [/lateral/, 'laterales'],
+  [/(press|hombro).*(maquina).*(hombro|militar)|(hombro|militar).*maquina/, 'press-hombro-maquina'],
+  [/militar|press.*hombro|hombro.*press/, 'press-militar'],
+  [/inclinad.*maquina|maquina.*inclinad/, 'press-inclinado-maquina'],
+  [/(press|banca).*inclinad|inclinad.*press/, 'press-inclinado'],
+  [/cruce|crossover|apertura.*polea/, 'cruce-poleas'],
+  [/apertura|contractor|pec ?deck/, 'aperturas'],
+  [/press.*(convergente|disco)/, 'press-convergente'],
+  [/press.*(plano|banca|pecho|maquina)|pecho.*maquina/, 'press-maquina'],
+  [/frances/, 'press-frances'],
+  [/fondos/, 'fondos'],
+  [/trasnuca|sobre la cabeza|por encima de la cabeza/, 'trasnuca'],
+  [/triceps.*mancuern/, 'extension-mancuerna'],
+  [/triceps.*(unilateral|un brazo|una mano)|(unilateral|un brazo).*triceps/, 'pushdown-un-brazo'],
+  [/triceps|pushdown/, 'pushdown'],
+  [/predicador|scott/, 'predicador'],
+  [/bayesian/, 'bayesiano'],
+  [/martillo.*(polea|cuerda)/, 'martillo-polea'],
+  [/martillo/, 'curl-martillo'],
+  [/curl.*(inclinad|banco)/, 'curl-inclinado'],
+  [/curl.*polea|biceps.*polea/, 'curl-polea'],
+  [/curl.*barra|biceps.*barra/, 'curl-barra'],
+  [/curl|biceps/, 'curl-de-pie'],
+  [/crunch|abdominal/, 'crunch']
+];
+
+export function figuraDeTexto(texto: string): string | undefined {
+  const t = texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  return REGLAS.find(([re]) => re.test(t))?.[1];
+}

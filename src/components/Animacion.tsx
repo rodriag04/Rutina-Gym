@@ -80,6 +80,7 @@ function Frente({ def, j }: { def: DefFrente; j: ArticulacionesF }) {
           <Franja a={[j.cx + 5, hy + 2]} b={[j.rodillaD[0] - 3, j.rodillaD[1] + 2]} lado={1} off={0} w={6} de={0} a2={1} />
         </g>
       )}
+      {r.has('aductor-i') && <Franja a={[j.cx - 4, hy + 3]} b={j.rodillaI} lado={1} off={0} w={6} de={0.02} a2={0.95} />}
       <path class="fig-torso" d={torso} />
       <Seg a={[j.cx, sy]} b={j.cuello} w={8} />
       <circle class="fig-cabeza" cx={j.cabeza[0]} cy={j.cabeza[1]} r="10" />
@@ -107,6 +108,7 @@ function Frente({ def, j }: { def: DefFrente; j: ArticulacionesF }) {
           <circle class="fig-musculo-c" cx={j.caderaD[0] + 3} cy={hy - 2} r="5.5" />
         </g>
       )}
+      {r.has('gluteo-i') && <circle class="fig-musculo-c" cx={j.caderaI[0] - 3} cy={hy - 2} r="6" />}
       <Seg a={j.codoI} b={j.manoI} w={11.5} c="fig-borde" />
       <Seg a={j.codoD} b={j.manoD} w={11.5} c="fig-borde" />
       <Seg a={j.hombroI} b={j.codoI} w={9.5} />

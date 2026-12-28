@@ -51,6 +51,8 @@ export interface PoseFrente {
   colgado?: boolean;
   /** De rodillas: las rodillas en el suelo y las espinillas hacia atrás (no se ven). */
   arrodillado?: boolean;
+  /** De pie con las piernas rectas: grados que se separa cada una de la vertical hacia fuera. */
+  piernas?: { i: number; d: number };
 }
 
 export interface Articulaciones {
@@ -145,6 +147,12 @@ export function resolverFrente(p: PoseFrente): ArticulacionesF {
     rodillaD = [p.cx + LF.caderas + a, p.cadera + 9];
     pieI = [rodillaI[0] + 2, rodillaI[1] + LF.pierna];
     pieD = [rodillaD[0] - 2, rodillaD[1] + LF.pierna];
+  } else if (p.piernas) {
+    const recta = (c: P, a: number, signo: 1 | -1, l: number): P => [c[0] + signo * Math.sin(rad(a)) * l, c[1] + Math.cos(rad(a)) * l];
+    rodillaI = recta(caderaI, p.piernas.i, -1, LF.muslo);
+    rodillaD = recta(caderaD, p.piernas.d, 1, LF.muslo);
+    pieI = recta(caderaI, p.piernas.i, -1, LF.muslo + LF.pierna);
+    pieD = recta(caderaD, p.piernas.d, 1, LF.muslo + LF.pierna);
   } else if (p.arrodillado) {
     rodillaI = [caderaI[0] - 1, p.cadera + LF.muslo];
     rodillaD = [caderaD[0] + 1, p.cadera + LF.muslo];

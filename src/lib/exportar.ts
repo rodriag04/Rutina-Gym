@@ -1,7 +1,8 @@
 import { dia as getDia, ejercicio, EJERCICIOS, etiquetas, PERFIL } from '../data/rutina';
 import { avisos, resumenSesion, textoSeries } from './analisis';
 import { fechaCorta, fechaLarga, hoyISO, kg as fkg, sumarDias } from './formato';
-import { ordenarSesiones } from './progresion';
+import { ordenarSesiones, unidadDe } from './progresion';
+import { NOMBRE_MARCA } from './revision';
 import type { Ajustes, EntradaDiario, Medida, Sesion } from './tipos';
 import { capacidad } from './nube';
 import { esVariante, nombreSustituto } from './variantes';
@@ -44,14 +45,15 @@ const csvCampo = (v: unknown) => {
 };
 
 export function seriesCSV(sesiones: Sesion[], gyms: Ajustes['gimnasios']) {
-  const filas = [['fecha', 'dia', 'gimnasio', 'ejercicio_id', 'ejercicio', 'serie', 'kg', 'reps', 'bajada_kg', 'bajada_reps', 'calentamiento', 'notas_sesion', 'hecho_en_su_lugar']];
+  const filas = [['fecha', 'dia', 'gimnasio', 'ejercicio_id', 'ejercicio', 'serie', 'kg', 'reps', 'bajada_kg', 'bajada_reps', 'calentamiento', 'notas_sesion', 'hecho_en_su_lugar', 'unidad', 'marcas']];
   for (const s of ordenarSesiones(sesiones)) {
     const gym = gyms.find((g) => g.id === s.gym)?.nombre ?? (s.gym ? s.gym : 'sin confirmar');
     for (const [id, series] of Object.entries(s.ex)) {
       series.forEach((x, i) =>
         filas.push([s.fecha, s.dia, gym, id, ejercicio(id)?.nombre ?? id, String(i + 1), String(x.kg).replace('.', ','), String(x.reps),
           x.drop ? String(x.drop.kg).replace('.', ',') : '', x.drop ? String(x.drop.reps) : '', x.calentamiento ? 'si' : '', s.notas,
-          s.sustituto?.[id] ? nombreSustituto(id, s.sustituto[id]) : ''])
+          s.sustituto?.[id] ? nombreSustituto(id, s.sustituto[id]) : '', unidadDe(s, id) === 'num' ? 'agujero' : 'kg',
+          (s.marcas?.[id] ?? []).map((m) => NOMBRE_MARCA[m]).join(' + ')])
       );
     }
   }
@@ -72,10 +74,10 @@ export function textoSesion(s: Sesion, todas: Sesion[], gyms: Ajustes['gimnasios
     const sus = s.sustituto?.[id];
     const nombre = sus ? `${esVariante(id, sus) ? ex.variante!.corto : sus} (en lugar de ${ex.corto})` : ex.corto;
     const n = et.get(id) ?? '+';
-    l.push(series?.length ? `${n}. ${nombre}: ${textoSeries(series)}` : `${n}. ${nombre}: —`);
+    l.push(series?.length ? `${n}. ${nombre}: ${textoSeries(series, unidadDe(s, id))}${s.marcas?.[id]?.length ? ` (${s.marcas[id].map((m) => NOMBRE_MARCA[m].toLowerCase()).join(', ')})` : ''}` : `${n}. ${nombre}: —`);
   }
   l.push(`Series: ${r.hechas}/${r.previstas}${s.duracionMin ? ` · ${s.duracionMin} min` : ''}`);
-  if (r.records.length) l.push(`Récords: ${r.records.map((x) => `${x.ex.corto} ${fkg(x.serie.kg)}×${x.serie.reps}`).join(', ')}`);
+  if (r.records.length) l.push(`Récords: ${r.records.map((x) => `${x.ex.corto} ${textoSeries([x.serie], unidadDe(s, x.ex.id))}`).join(', ')}`);
   if (s.notas) l.push(`Notas: ${s.notas}`);
   return l.join('\n');
 }
@@ -135,7 +137,7 @@ export function informeClaude(d: {
       const ex = ejercicio(id);
       if (!ex) continue;
       const sus = s.sustituto?.[id];
-      l.push(`- ${ex.nombre}${sus ? ` → hecho en su lugar: ${nombreSustituto(id, sus)}` : ''}: ${s.ex[id]?.length ? textoSeries(s.ex[id]) : 'sin hacer'}`);
+      l.push(`- ${ex.nombre}${sus ? ` → hecho en su lugar: ${nombreSustituto(id, sus)}` : ''}: ${s.ex[id]?.length ? textoSeries(s.ex[id], unidadDe(s, id)) : 'sin hacer'}${s.marcas?.[id]?.length ? ` · marcado: ${s.marcas[id].map((m) => NOMBRE_MARCA[m].toLowerCase()).join(', ')}` : ''}`);
     }
     if (s.sensacion?.energia) l.push(`- Energía: ${['', 'floja', 'normal', 'buena', 'muy buena'][s.sensacion.energia]}`);
     if (s.sensacion?.molestias?.length) l.push(`- Molestias: ${s.sensacion.molestias.join(', ')}`);

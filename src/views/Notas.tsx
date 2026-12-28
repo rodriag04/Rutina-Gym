@@ -1,8 +1,10 @@
 import { useState } from 'preact/hooks';
-import { IcoCompartir, IcoCopiar, IcoPapelera } from '../components/Iconos';
+import { BotonesCompartir } from '../components/Compartir';
+import { preguntar } from '../components/Dialogo';
+import { IcoPapelera } from '../components/Iconos';
 import { EJERCICIOS } from '../data/rutina';
 import { ajustes, diario, medidas, notasEjercicio, sesiones, setDiario } from '../lib/estado';
-import { compartir, copiar, informeClaude } from '../lib/exportar';
+import { informeClaude } from '../lib/exportar';
 import { fechaCorta, hoyISO, uid } from '../lib/formato';
 import { ir } from '../lib/ruta';
 import type { EntradaDiario } from '../lib/tipos';
@@ -16,7 +18,6 @@ const TIPOS: { id: EntradaDiario['tipo']; nombre: string; ayuda: string }[] = [
 export function Notas() {
   const [tipo, setTipo] = useState<EntradaDiario['tipo']>('sensacion');
   const [texto, setTexto] = useState('');
-  const [copiado, setCopiado] = useState(false);
   const lista = [...diario.value].sort((a, b) => b.fecha.localeCompare(a.fecha) || b.id.localeCompare(a.id));
   const pendientes = lista.filter((x) => !x.revisada).length;
   const correcciones = EJERCICIOS.filter((e) => !e.retirado && notasEjercicio.value[e.id]);
@@ -33,7 +34,7 @@ export function Notas() {
     <div class="vista">
       <header class="cab">
         <h1 class="vista-titulo">Notas</h1>
-        <p class="dia-meta">Sensaciones y correcciones para revisar con Claude</p>
+        <p class="dia-meta">{__CLAUDE__ ? 'Lo que apuntes aquí lo lee Claude en cada conversación' : 'Sensaciones y correcciones para revisar con Claude'}</p>
       </header>
 
       <section class="tarjeta">
@@ -46,16 +47,15 @@ export function Notas() {
         <button class="btn btn-prim btn-ancho" disabled={!texto.trim()} onClick={anadir}>Guardar nota</button>
       </section>
 
-      <section class="tarjeta tarjeta-accion">
-        <strong>Informe para Claude</strong>
-        <p class="nota-pie">
-          Junta las sesiones de las 2 últimas semanas, los avisos, {pendientes} nota{pendientes === 1 ? '' : 's'} sin revisar, tus correcciones y las medidas. Pégalo en Claude para revisar la rutina.
-        </p>
-        <div class="fila-btns">
-          <button class="btn btn-prim" onClick={async () => setCopiado(await copiar(informeClaude(datos())))}><IcoCopiar size={18} /> {copiado ? 'Copiado' : 'Copiar informe'}</button>
-          <button class="btn" onClick={() => compartir(informeClaude(datos()))}><IcoCompartir size={18} /> Compartir</button>
-        </div>
-      </section>
+      {!__CLAUDE__ && (
+        <section class="tarjeta tarjeta-accion">
+          <strong>Informe para Claude</strong>
+          <p class="nota-pie">
+            Junta las sesiones de las 2 últimas semanas, los avisos, {pendientes} nota{pendientes === 1 ? '' : 's'} sin revisar, tus correcciones y las medidas. Pégalo en Claude para revisar la rutina.
+          </p>
+          <BotonesCompartir texto={informeClaude(datos())} copiarPrimero="Copiar informe" />
+        </section>
+      )}
 
       {lista.length > 0 && (
         <section class="tarjeta">
@@ -72,7 +72,7 @@ export function Notas() {
                   <input type="checkbox" checked={!!n.revisada} onChange={() => setDiario(diario.value.map((x) => (x.id === n.id ? { ...x, revisada: !x.revisada } : x)))} />
                   Revisada
                 </label>
-                <button class="btn-icono" aria-label="Borrar nota" onClick={() => confirm('¿Borrar esta nota?') && setDiario(diario.value.filter((x) => x.id !== n.id))}>
+                <button class="btn-icono" aria-label="Borrar nota" onClick={async () => { if (await preguntar({ titulo: '¿Borrar esta nota?', texto: n.texto, si: 'Borrar', peligro: true })) await setDiario(diario.value.filter((x) => x.id !== n.id)); }}>
                   <IcoPapelera size={18} />
                 </button>
               </div>

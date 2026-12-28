@@ -15,6 +15,7 @@ const APPS = {
     dir: '../dist-claude-gym/',
     salida: 'rutina-de-rodrigo.html',
     titulo: 'Rutina de Rodrigo',
+    buscar: 'App de gimnasio: rutina por días, peso y repeticiones de cada serie, registro de sesiones, gráficas de progreso por ejercicio, variantes de cada máquina, varios gimnasios, máquinas por agujeros y chat con Claude como entrenador.',
     fuentes: 'https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&display=swap',
     // Portada de la galería de Claude (la genera npm run iconos). Se publica como thumb.png junto a la página.
     portada: '../public/iconos/portada.png'
@@ -33,7 +34,7 @@ const codigo = leer(js[0]).replace(/<\/script/gi, '<\\/script').replace(/<!--/g,
 const estilos = leer(css[0]).replace(/<\/style/gi, '<\\/style');
 // Dentro de Claude la cabecera la pone el visor: sin hueco arriba.
 if (app.portada) copyFileSync(new URL(app.portada, import.meta.url), new URL('thumb.png', dir));
-const pagina = `<title>${app.titulo}</title>${app.portada ? '\n<link rel="artifact-thumbnail" href="thumb.png">' : ''}
+const pagina = `<title>${app.titulo}</title>${app.buscar ? `\n<meta name="claude:search" content="${app.buscar}">` : ''}${app.portada ? '\n<link rel="artifact-thumbnail" href="thumb.png">' : ''}
 <link rel="stylesheet" href="${app.fuentes}">
 <style>${estilos}
 :root{--safe-t:0px}</style>

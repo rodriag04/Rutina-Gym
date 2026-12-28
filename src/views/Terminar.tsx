@@ -1,14 +1,16 @@
 import { useState } from 'preact/hooks';
 import { Hoja } from '../components/Hoja';
-import { IcoCompartir, IcoCopiar } from '../components/Iconos';
+import { BotonesCompartir } from '../components/Compartir';
+import { preguntar } from '../components/Dialogo';
 import { PERFIL, dia as getDia } from '../data/rutina';
-import { resumenSesion } from '../lib/analisis';
+import { resumenSesion, textoSeries } from '../lib/analisis';
 import { revisarAlGuardar } from '../lib/asistente';
 import { ajustes, guardarSesion, sesionDesde, sesiones, setBorrador, type Borrador } from '../lib/estado';
-import { compartir, copiar, textoSesion } from '../lib/exportar';
-import { kg as fkg } from '../lib/formato';
+import { conGym } from '../lib/enCurso';
+import { textoSesion } from '../lib/exportar';
 import { ir } from '../lib/ruta';
 import { mantenerPantalla } from '../lib/sonido';
+import { unidadDe } from '../lib/progresion';
 import type { Sesion } from '../lib/tipos';
 
 const ENERGIA = ['Floja', 'Normal', 'Buena', 'Muy buena'];
@@ -17,7 +19,6 @@ const MOLESTIAS = PERFIL.molestias;
 
 export function Terminar({ b, onCerrar, onGuardado }: { b: Borrador; onCerrar: () => void; onGuardado: () => void }) {
   const [guardada, setGuardada] = useState<Sesion | null>(null);
-  const [copiado, setCopiado] = useState(false);
   const [guardando, setGuardando] = useState(false);
   const previa = sesionDesde(b);
   const otras = sesiones.value.filter((s) => s.id !== b.editando);
@@ -49,10 +50,8 @@ export function Terminar({ b, onCerrar, onGuardado }: { b: Borrador; onCerrar: (
     return (
       <Hoja titulo="Sesión guardada" onCerrar={() => { onGuardado(); ir({ v: 'historial' }); }}>
         <pre class="resumen-texto">{texto}</pre>
-        <div class="fila-btns">
-          <button class="btn btn-prim" onClick={() => compartir(texto)}><IcoCompartir size={18} /> WhatsApp</button>
-          <button class="btn" onClick={async () => setCopiado(await copiar(texto))}><IcoCopiar size={18} /> {copiado ? 'Copiado' : 'Copiar'}</button>
-        </div>
+        <BotonesCompartir texto={texto} />
+        {__CLAUDE__ && !b.editando && <p class="nota-pie">Claude está revisando la sesión. Lo que diga sale arriba en Entrenar.</p>}
       </Hoja>
     );
   }
@@ -78,7 +77,7 @@ export function Terminar({ b, onCerrar, onGuardado }: { b: Borrador; onCerrar: (
         <div class="aviso aviso-ok">
           <div>
             <strong>Récords (1RM estimado)</strong>
-            <p>{r.records.map((x) => `${x.ex.corto} ${fkg(x.serie.kg)}×${x.serie.reps}`).join(' · ')}</p>
+            <p>{r.records.map((x) => `${x.ex.corto} ${textoSeries([x.serie], unidadDe(previa, x.ex.id))}`).join(' · ')}</p>
           </div>
         </div>
       )}
@@ -93,7 +92,7 @@ export function Terminar({ b, onCerrar, onGuardado }: { b: Borrador; onCerrar: (
       {ajustes.value.gimnasios.length > 1 && <div class="campo-etq">Gimnasio
         <div class="chips">
           {ajustes.value.gimnasios.map((g) => (
-            <button key={g.id} class={`chip ${b.gym === g.id ? 'activo' : ''}`} onClick={() => upd({ gym: g.id })}>{g.nombre}</button>
+            <button key={g.id} class={`chip ${b.gym === g.id ? 'activo' : ''}`} onClick={() => setBorrador(conGym(b, g.id))}>{g.corto ?? g.nombre}</button>
           ))}
         </div>
       </div>}
@@ -113,15 +112,15 @@ export function Terminar({ b, onCerrar, onGuardado }: { b: Borrador; onCerrar: (
           })}
         </div>
       </div>
-      <label class="campo-etq">Notas
-        <textarea class="campo" rows={3} placeholder="Sensaciones, máquinas ocupadas, cambios…" value={b.notas ?? ''} onInput={(e) => upd({ notas: (e.target as HTMLTextAreaElement).value })} />
+      <label class="campo-etq">{__CLAUDE__ ? 'Notas (Claude las lee al guardar y ajusta el próximo día)' : 'Notas'}
+        <textarea class="campo" rows={3} placeholder="Sin ayuda en el press, máquina ocupada, he dormido mal…" value={b.notas ?? ''} onInput={(e) => upd({ notas: (e.target as HTMLTextAreaElement).value })} />
       </label>
 
       <button class="btn btn-prim btn-ancho" onClick={guardar} disabled={guardando}>{guardando ? 'Guardando…' : b.editando ? 'Guardar cambios' : 'Guardar sesión'}</button>
       <button
         class="btn btn-texto-peligro btn-ancho"
         onClick={async () => {
-          if (confirm(b.editando ? '¿Descartar los cambios?' : '¿Descartar la sesión? Se pierden las series apuntadas.')) {
+          if (await preguntar(b.editando ? { titulo: '¿Descartar los cambios?', texto: 'La sesión se queda como estaba.', si: 'Descartar', peligro: true } : { titulo: '¿Descartar la sesión?', texto: 'Se pierden las series que llevas apuntadas hoy.', si: 'Descartar', peligro: true })) {
             await setBorrador(null);
             mantenerPantalla(false);
             onCerrar();

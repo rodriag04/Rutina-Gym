@@ -1,10 +1,11 @@
 import { Descanso } from './components/Descanso';
+import { Dialogo } from './components/Dialogo';
 import { TabAjustes, TabClaude, TabEntrenar, TabHistorial, TabNotas, TabProgreso } from './components/Iconos';
 import { dia as getDia } from './data/rutina';
 import { diaSugerido } from './lib/analisis';
 import { hoyISO } from './lib/formato';
 import { errorGuardado } from './lib/db';
-import { borrador, cargado, diaEnPantalla, seriesHechas, sesiones, sincronizando } from './lib/estado';
+import { borrador, cargado, diaEnPantalla, falloInicio, seriesHechas, sesiones, sincronizando } from './lib/estado';
 import { ir, ruta } from './lib/ruta';
 import { Ajustes } from './views/Ajustes';
 import { Chat } from './views/Chat';
@@ -23,7 +24,14 @@ const TABS = [
   { v: 'ajustes', nombre: 'Ajustes', Ico: TabAjustes }
 ] as const;
 
-export function App({ actualizar }: { actualizar?: () => void }) {
+export function App({ actualizar, reintentar }: { actualizar?: () => void; reintentar?: () => void }) {
+  if (falloInicio.value)
+    return (
+      <div class="cargando">
+        <p>Claude no ha dado tus datos. Siguen guardados: prueba otra vez.</p>
+        <button class="btn btn-prim" onClick={reintentar}>Reintentar</button>
+      </div>
+    );
   if (!cargado.value) return <div class="cargando">Cargando…</div>;
   const r = ruta.value;
   const activa = r.v === 'ejercicio' ? 'entrenar' : r.v === 'sesion' ? 'historial' : r.v;
@@ -49,6 +57,7 @@ export function App({ actualizar }: { actualizar?: () => void }) {
         {r.v === 'sesion' && <DetalleSesion id={r.id} key={r.id} />}
       </main>
       <Descanso />
+      <Dialogo />
       <nav class={`tabs${TABS.length > 5 ? ' seis' : ''}`} aria-label="Secciones" style={{ '--tab-dia': getDia(diaTab).color }}>
         {TABS.map(({ v, nombre, Ico }) => (
           <button key={v} class={`tab ${activa === v ? 'activa' : ''}`} onClick={() => ir({ v })} aria-current={activa === v ? 'page' : undefined}>

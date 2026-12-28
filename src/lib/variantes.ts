@@ -1,7 +1,8 @@
-import { ejercicio, type Ejercicio, type Variante } from '../data/rutina';
+import { ejercicio, type Carga, type Ejercicio, type Variante } from '../data/rutina';
+import { figuraDeTexto } from './figuras';
 import { conPesoCorporal, type Escalera } from './cargas';
 import { kg as fkg } from './formato';
-import { e1rm, planificar, repsCon, type ContextoPlan, type Plan } from './progresion';
+import { e1rm, planificar, repsCon, unidadDe, type ContextoPlan, type Plan } from './progresion';
 import type { Sesion } from './tipos';
 
 /*
@@ -30,8 +31,13 @@ export function comoVariante(ex: Ejercicio): Ejercicio {
     rirMin: v.rirMin ?? ex.rirMin,
     esquema: undefined,
     tecnica: v.tecnica,
-    claves: [],
+    claves: v.claves ?? [],
     error: '',
+    anim: v.anim ?? ex.anim,
+    musculos: v.musculos ?? ex.musculos,
+    busqueda: `${v.nombre} técnica`,
+    ayuda: undefined,
+    estimarDe: undefined,
     porLado: v.porLado,
     refInicial: undefined,
     referencia: undefined,
@@ -45,15 +51,77 @@ export function nombreSustituto(exId: string, valor: string): string {
   return v && v.id === valor ? v.nombre : valor;
 }
 
-export const esVariante = (exId: string, valor: string | undefined) => !!valor && ejercicio(exId)?.variante?.id === valor;
+export const normalizar = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+
+/** Es la variante de la app: por su id o porque se apuntó a mano con uno de sus otros nombres. */
+export function esVariante(exId: string, valor: string | undefined): boolean {
+  const v = ejercicio(exId)?.variante;
+  if (!v || !valor) return false;
+  return v.id === valor || !!v.alias?.some((a) => normalizar(valor).startsWith(a));
+}
 
 /** Sesiones en las que hiciste la variante, como si fueran del ejercicio (para el motor de siempre). */
 export function sesionesVariante(ex: Ejercicio, sesiones: Sesion[]): Sesion[] {
-  const v = ex.variante;
-  if (!v) return [];
+  if (!ex.variante) return [];
   return sesiones
-    .filter((s) => s.sustituto?.[ex.id] === v.id && s.ex[ex.id]?.length)
+    .filter((s) => esVariante(ex.id, s.sustituto?.[ex.id]) && s.ex[ex.id]?.length)
     .map((s) => ({ ...s, sustituto: undefined }));
+}
+
+/** Clave de la máquina que se usa: el ejercicio, su variante o lo que se hizo en su lugar. */
+export function claveMaquina(exId: string, sustituto?: string): string {
+  if (!sustituto) return exId;
+  return esVariante(exId, sustituto) ? ejercicio(exId)!.variante!.id : `${exId}~${normalizar(sustituto)}`;
+}
+
+function cargaLibre(texto: string): Carga {
+  const t = normalizar(texto);
+  if (/mancuern/.test(t)) return 'mancuerna';
+  if (/barra z|con barra|barra recta/.test(t) && !/polea/.test(t)) return 'barra';
+  if (/dominada/.test(t)) return 'lastre';
+  if (/disco|hack|smith|multipower/.test(t)) return 'discos';
+  return 'polea-lb';
+}
+
+/** Otro ejercicio sin variante definida: mismas series y reps, con su propio historial por nombre. */
+export function comoLibre(ex: Ejercicio, texto: string): Ejercicio {
+  return {
+    ...ex,
+    nombre: texto,
+    corto: texto.length > 28 ? `${texto.slice(0, 27)}…` : texto,
+    carga: cargaLibre(texto),
+    esquema: undefined,
+    ayuda: undefined,
+    refInicial: undefined,
+    estimarDe: undefined,
+    referencia: undefined,
+    notaInicial: undefined,
+    porLado: /unilateral|a un brazo|una mano|a una pierna/.test(normalizar(texto)) || undefined,
+    tecnica: '',
+    claves: [],
+    error: '',
+    anim: figuraDeTexto(texto) ?? '',
+    busqueda: `${texto} técnica`
+  };
+}
+
+/** Sesiones en las que hiciste ese mismo ejercicio en su lugar (mismo nombre). */
+export function sesionesLibre(exId: string, texto: string, sesiones: Sesion[]): Sesion[] {
+  const n = normalizar(texto);
+  return sesiones
+    .filter((s) => s.sustituto?.[exId] && !esVariante(exId, s.sustituto[exId]) && normalizar(s.sustituto[exId]) === n && s.ex[exId]?.length)
+    .map((s) => ({ ...s, sustituto: undefined }));
+}
+
+export function planLibre(ex: Ejercicio, texto: string, ctx: ContextoPlan): Plan {
+  const exL = comoLibre(ex, texto);
+  const propias = sesionesLibre(ex.id, texto, ctx.sesiones);
+  const p = planificar(exL, { ...ctx, sesiones: propias, fatiga: undefined, fatigaHoy: undefined, sinAyuda: false });
+  if (p.decision !== 'nuevo') return p;
+  return {
+    ...p,
+    motivo: `Primera vez con este ejercicio. Elige un peso con el que hagas ${exL.min}-${exL.max} dejando ${exL.rir} en recámara. Si lo repites con el mismo nombre, la app ya te dirá el peso.`
+  };
 }
 
 const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
@@ -100,11 +168,13 @@ export function planVariante(ex: Ejercicio, ctx: ContextoPlan & { escaleraDe: (e
   // 1. Ya la has hecho: sus sesiones mandan.
   const propias = sesionesVariante(ex, ctx.sesiones);
   // El orden de la variante no se sigue (sus sesiones van con otro id): sin corrección por cansancio.
-  if (propias.length) return planificar(exV, { ...ctx, sesiones: propias, escalera: esc, fatiga: undefined, fatigaHoy: undefined });
+  const u = ctx.unidad ?? 'kg';
+  const valen = propias.filter((s) => unidadDe(s, ex.id) === u && (u === 'kg' || s.gym === ctx.gym));
+  if (valen.length || u === 'num') return planificar(exV, { ...ctx, sesiones: valen, escalera: esc, fatiga: undefined, fatigaHoy: undefined, sinAyuda: false });
 
   // 2. Primera vez: desde la fuente.
   const fuente = (v.fuente && ejercicio(v.fuente)) || ex;
-  const pf = planificar(fuente, { ...ctx, descarga: false, escalera: ctx.escaleraDe(fuente), ...(fuente.id === ex.id ? {} : { fatigaHoy: undefined }) });
+  const pf = planificar(fuente, { ...ctx, descarga: false, sinAyuda: false, unidad: 'kg', escalera: ctx.escaleraDe(fuente), ...(fuente.id === ex.id ? {} : { fatigaHoy: undefined }) });
   if (pf.decision === 'nuevo' || !pf.series.length) {
     return {
       series: Array.from({ length: exV.series }, () => ({ kg: 0, reps: Math.round((exV.min + exV.max) / 2) })),

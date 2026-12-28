@@ -79,7 +79,8 @@ describe('series rectas', () => {
     const p = plan('jue-4a', 'sevilla');
     expect(p.ref?.fecha).toBe('2026-11-12');
     const o = plan('jue-4a', 'otro');
-    expect(o.ref?.fecha).toBe('2026-11-03'); // 3 nov sin confirmar vale para los dos; 12 nov es Sevilla
+    expect(o.ref?.fecha).toBe('2026-11-12');
+    expect(o.otroGym).toBe(true); // la del 3 nov (gimnasio sin confirmar) no pasa por delante de otra más reciente
   });
   it('mancuernas: valen las de cualquier gimnasio; máquinas no', () => {
     const p = plan('lun-1', 'montoto');

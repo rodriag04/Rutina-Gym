@@ -1,13 +1,16 @@
 import { useState } from 'preact/hooks';
-import { IcoAtras, IcoCompartir, IcoCopiar, IcoDcha, IcoLapiz, IcoPapelera } from '../components/Iconos';
+import { BotonesCompartir } from '../components/Compartir';
+import { preguntar } from '../components/Dialogo';
+import { IcoAtras, IcoDcha, IcoLapiz, IcoPapelera } from '../components/Iconos';
 import { dia as getDia, ejercicio, etiquetas } from '../data/rutina';
 import { comparar, huecos, resumenSesion, textoSeries } from '../lib/analisis';
-import { ajustes, borradorDesde, borrador, borrarSesion, guardarSesion, sesiones, setBorrador } from '../lib/estado';
-import { compartir, copiar, textoSesion } from '../lib/exportar';
+import { ajustes, borradorDesde, borrador, borrarSesion, guardarSesion, nombreGym, sesiones, setBorrador } from '../lib/estado';
+import { textoSesion } from '../lib/exportar';
 import { fechaCorta, fechaLarga, hoyISO, lunesDe, sumarDias } from '../lib/formato';
-import { ordenarSesiones } from '../lib/progresion';
+import { ordenarSesiones, unidadDe } from '../lib/progresion';
+import { NOMBRE_MARCA } from '../lib/revision';
 import { ir, volver } from '../lib/ruta';
-import { nombreSustituto } from '../lib/variantes';
+import { esVariante, nombreSustituto } from '../lib/variantes';
 import type { Sesion } from '../lib/tipos';
 
 
@@ -22,7 +25,6 @@ export function Historial() {
     semanas.set(l, [...(semanas.get(l) ?? []), s]);
   }
   const varios = ajustes.value.gimnasios.length > 1;
-  const gymCorto = (g: string | null) => (g == null ? '¿gimnasio?' : g === 'sevilla' ? 'Sevilla' : ajustes.value.gimnasios.find((x) => x.id === g)?.nombre ?? g);
 
   return (
     <div class="vista">
@@ -45,7 +47,7 @@ export function Historial() {
                   <div class="chips">
                     {ajustes.value.gimnasios.map((g) => (
                       <button key={g.id} class={`chip ${s.gym === g.id ? 'activo' : ''}`} onClick={() => guardarSesion({ ...s, gym: g.id, gymConfirmado: true })}>
-                        {g.id === 'sevilla' ? 'Sevilla' : g.nombre}
+                        {g.corto ?? g.nombre}
                       </button>
                     ))}
                   </div>
@@ -75,7 +77,7 @@ export function Historial() {
                   <span class="sesion-txt">
                     <strong>{fechaLarga(s.fecha)} · {getDia(s.dia).titulo}</strong>
                     <span>
-                      {r.hechas}/{r.previstas} series{varios ? ` · ${gymCorto(s.gym)}` : ''}{s.descarga ? ' · suave' : ''}
+                      {r.hechas}/{r.previstas} series{varios ? ` · ${nombreGym(s.gym, true)}` : ''}{s.descarga ? ' · suave' : ''}
                       {suben ? ` · ↑${suben}` : ''}{bajan ? ` · ↓${bajan}` : ''}
                       {r.records.length ? ` · ${r.records.length} récord${r.records.length > 1 ? 's' : ''}` : ''}
                     </span>
@@ -95,7 +97,6 @@ export function Historial() {
 
 export function DetalleSesion({ id }: { id: string }) {
   const s = sesiones.value.find((x) => x.id === id);
-  const [copiado, setCopiado] = useState(false);
   if (!s) return <div class="vista"><p class="vacio">Sesión no encontrada.</p><button class="btn" onClick={() => ir({ v: 'historial' })}>Volver</button></div>;
   const d = getDia(s.dia);
   const et = etiquetas(s.dia);
@@ -112,7 +113,7 @@ export function DetalleSesion({ id }: { id: string }) {
       </header>
       <h1 class="ficha-titulo">{fechaLarga(s.fecha)}</h1>
       <p class="ficha-foco">
-        {d.titulo} · {ajustes.value.gimnasios.find((g) => g.id === s.gym)?.nombre ?? 'gimnasio sin confirmar'}
+        {d.titulo} · {s.gym ? nombreGym(s.gym) : 'gimnasio sin confirmar'}
         {s.duracionMin ? ` · ${s.duracionMin} min` : ''}{s.descarga ? ' · descarga' : ''}
       </p>
       <section class="tarjeta">
@@ -120,13 +121,15 @@ export function DetalleSesion({ id }: { id: string }) {
           const ex = ejercicio(exId);
           const series = s.ex[exId];
           const c = cmp.get(exId);
+          const sus = s.sustituto?.[exId];
           return (
             <div key={exId} class="det-fila">
               <span class="ej-num num">{et.get(exId) ?? '·'}</span>
               <div class="det-txt">
-                <button class="det-nombre" onClick={() => ir({ v: 'ejercicio', id: exId })}>{ex?.nombre ?? exId}</button>
-                <span class="num">{series?.length ? textoSeries(series) : 'Sin hacer'}</span>
-                {s.sustituto?.[exId] && <span class="det-nota">Hecho en su lugar: {nombreSustituto(exId, s.sustituto[exId])}</span>}
+                <button class="det-nombre" onClick={() => ir({ v: 'ejercicio', id: esVariante(exId, sus) ? ex!.variante!.id : exId })}>{sus ? nombreSustituto(exId, sus) : ex?.nombre ?? exId}</button>
+                <span class="num">{series?.length ? textoSeries(series, unidadDe(s, exId)) : 'Sin hacer'}</span>
+                {s.marcas?.[exId]?.length ? <span class="det-nota">{s.marcas[exId].map((m) => NOMBRE_MARCA[m]).join(' · ')}</span> : null}
+                {sus && <span class="det-nota">{esVariante(exId, sus) ? 'Variante de' : 'En lugar de'} {ex?.corto ?? exId}</span>}
                 {s.exNotas?.[exId] && <span class="det-nota">{s.exNotas[exId]}</span>}
               </div>
               {c != null && <span class={`det-cmp ${c > 0.02 ? 'sube' : c < -0.02 ? 'baja' : ''}`}>{c > 0.02 ? '↑' : c < -0.02 ? '↓' : '='} {Math.abs(Math.round(c * 100))}%</span>}
@@ -143,15 +146,12 @@ export function DetalleSesion({ id }: { id: string }) {
           {s.notas && <p class="parrafo">{s.notas}</p>}
         </section>
       )}
-      <div class="fila-btns">
-        <button class="btn btn-prim" onClick={() => compartir(texto)}><IcoCompartir size={18} /> WhatsApp</button>
-        <button class="btn" onClick={async () => setCopiado(await copiar(texto))}><IcoCopiar size={18} /> {copiado ? 'Copiado' : 'Copiar'}</button>
-      </div>
+      <BotonesCompartir texto={texto} />
       <div class="fila-btns">
         <button
           class="btn"
-          onClick={() => {
-            if (borrador.value && !confirm('Tienes una sesión en curso. ¿Descartarla para editar esta?')) return;
+          onClick={async () => {
+            if (borrador.value && !(await preguntar({ titulo: 'Tienes una sesión en curso', texto: 'Para editar esta hay que descartarla: se pierden las series apuntadas hoy.', si: 'Descartar y editar', peligro: true }))) return;
             setBorrador(borradorDesde(s));
             ir({ v: 'entrenar' });
           }}
@@ -161,7 +161,7 @@ export function DetalleSesion({ id }: { id: string }) {
         <button
           class="btn btn-texto-peligro"
           onClick={async () => {
-            if (confirm(`¿Borrar la sesión del ${fechaCorta(s.fecha)}? No se puede deshacer.`)) {
+            if (await preguntar({ titulo: `¿Borrar la sesión del ${fechaCorta(s.fecha)}?`, texto: 'Va a la papelera. La puedes recuperar en Ajustes.', si: 'Borrar', peligro: true })) {
               await borrarSesion(s.id);
               ir({ v: 'historial' });
             }

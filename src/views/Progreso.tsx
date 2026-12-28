@@ -1,31 +1,23 @@
 import { useState } from 'preact/hooks';
 import { Chispa, Grafica } from '../components/Grafica';
 import { IcoDcha } from '../components/Iconos';
-import { DIAS, EJERCICIOS, PERFIL, ejercicio, type Ejercicio } from '../data/rutina';
+import { DIAS, EJERCICIOS, PERFIL, ejercicio } from '../data/rutina';
 import { avisos, seriesSemana } from '../lib/analisis';
+import { curvaPrincipal, valorTxt, type Curva } from '../lib/curva';
 import { ajustes, medidas, pesoCorporal, sesiones, setMedidas } from '../lib/estado';
 import { fechaCorta, hoyISO, kg as fkg, lunesDe, sumarDias } from '../lib/formato';
-import { comparable, e1rm, limpias, rendimiento, sesionesDe } from '../lib/progresion';
 import { ir } from '../lib/ruta';
 import type { Medida } from '../lib/tipos';
 
-/** Puntos de 1RM estimado del ejercicio, solo del gimnasio por defecto (los pesos no se comparan entre gimnasios). */
-export function serie(ex: Ejercicio, pc: number) {
-  const gym = ajustes.value.gymPorDefecto;
-  return [...sesionesDe(ex.id, sesiones.value)].reverse().filter((s) => comparable(ex, s, gym)).map((s) => {
-    const c = limpias(s.ex[ex.id], ex);
-    const mejor = c.reduce((m, x) => (e1rm(x.kg, x.reps) > e1rm(m.kg, m.reps) ? x : m), c[0]);
-    return { fecha: s.fecha, valor: Math.round(rendimiento(s.ex[ex.id], ex, pc) * 10) / 10, etiqueta: mejor ? `${fkg(mejor.kg)}×${mejor.reps}` : '' };
-  }).filter((p) => p.valor > 0);
-}
-
+const mejorTxt = (c?: Curva) => (c?.puntos.length ? c.ultima : '—');
 
 export function Progreso() {
   const pc = pesoCorporal.value;
   const hoy = hoyISO();
   const [semana, setSemana] = useState(lunesDe(hoy));
   const press = ejercicio(PERFIL.destacado.id)!;
-  const pp = serie(press, pc);
+  const cp = curvaPrincipal(press.id, pc);
+  const pp = cp?.puntos ?? [];
   const primero = pp[0];
   const ultimo = pp[pp.length - 1];
   const vol = seriesSemana(sesiones.value, semana);
@@ -33,7 +25,7 @@ export function Progreso() {
 
   return (
     <div class="vista">
-      <header class="cab"><h1 class="vista-titulo">Progreso</h1><p class="dia-meta">1RM estimado con la mejor serie de cada sesión. Solo {ajustes.value.gimnasios.find((g) => g.id === ajustes.value.gymPorDefecto)?.nombre ?? 'tu gimnasio'}.</p></header>
+      <header class="cab"><h1 class="vista-titulo">Progreso</h1><p class="dia-meta">Fuerza estimada con tu mejor serie de cada día. Mancuernas y barras, todos los gimnasios. Poleas y máquinas, cada gimnasio aparte.</p></header>
 
       {info.filter((a) => a.nivel === 'info').map((a) => (
         <div key={a.id} class="aviso aviso-info"><div><strong>{a.titulo}</strong><p>{a.texto}</p></div></div>
@@ -50,13 +42,13 @@ export function Progreso() {
         {ultimo && (
           <div class="hero-cifras">
             <div><span class="hero-num">{ultimo.etiqueta}</span><span>mejor serie · {fechaCorta(ultimo.fecha)}</span></div>
-            <div><span class="hero-num-s num">{fkg(ultimo.valor)} kg</span><span>1RM est.</span></div>
+            <div><span class="hero-num-s num">{valorTxt(ultimo.valor, cp!.unidad)}</span><span>1RM estimado</span></div>
             {primero && primero !== ultimo && (
               <div><span class="hero-num-s num">{ultimo.valor >= primero.valor ? '+' : ''}{fkg(Math.round((ultimo.valor - primero.valor) * 10) / 10)} kg</span><span>desde {fechaCorta(primero.fecha)}</span></div>
             )}
           </div>
         )}
-        {pp.length ? <Grafica puntos={pp} titulo={`Progreso de ${press.nombre}`} /> : <p class="vacio">La gráfica sale cuando guardes la primera sesión.</p>}
+        {pp.length ? <Grafica puntos={pp} unidad={cp?.unidad === 'num' ? 'ag.' : 'kg'} titulo={`Progreso de ${press.nombre}`} /> : <p class="vacio">La gráfica sale cuando guardes la primera sesión.</p>}
       </section>
 
       <section class="tarjeta">
@@ -64,18 +56,19 @@ export function Progreso() {
         <div class="mini-lista">
           {PERFIL.grupo.ids.map((id) => {
             const ex = ejercicio(id)!;
-            const p = serie(ex, pc);
+            const c = curvaPrincipal(id, pc);
+            const p = c?.puntos ?? [];
             const u = p[p.length - 1];
             const delta = p.length > 1 ? (u.valor / p[0].valor - 1) * 100 : 0;
             return (
               <button key={id} class="mini-fila" onClick={() => ir({ v: 'ejercicio', id })}>
                 <span class="mini-txt">
                   <strong>{ex.corto}</strong>
-                  <span>{ex.foco.split('·')[1]?.trim() ?? ex.foco}</span>
+                  <span>{c && c.clave !== 'todos' ? c.nombre : ex.foco.split('·')[1]?.trim() ?? ex.foco}</span>
                 </span>
                 <Chispa valores={p.map((x) => x.valor)} />
                 <span class="mini-val num">
-                  {u ? u.etiqueta : '—'}
+                  {mejorTxt(c)}
                   {p.length > 1 && <span class={delta > 0.5 ? 'sube' : delta < -0.5 ? 'baja' : ''}>{delta > 0 ? '+' : ''}{Math.round(delta)}%</span>}
                 </span>
               </button>
@@ -115,12 +108,12 @@ export function Progreso() {
             <p class="todos-tit" style={{ '--dia': d.color }}>{d.nombre}</p>
             {d.bloques.flat().map((id) => {
               const ex = ejercicio(id)!;
-              const p = serie(ex, pc);
+              const c = curvaPrincipal(id, pc);
               return (
                 <button key={id} class="mini-fila" onClick={() => ir({ v: 'ejercicio', id })}>
-                  <span class="mini-txt"><strong>{ex.corto}</strong><span>{ex.foco}</span></span>
-                  <Chispa valores={p.map((x) => x.valor)} />
-                  <span class="mini-val num">{p.length ? p[p.length - 1].etiqueta : '—'}</span>
+                  <span class="mini-txt"><strong>{ex.corto}</strong><span>{c && c.clave !== 'todos' ? c.nombre : ex.foco}</span></span>
+                  <Chispa valores={(c?.puntos ?? []).map((x) => x.valor)} />
+                  <span class="mini-val num">{mejorTxt(c)}</span>
                 </button>
               );
             })}

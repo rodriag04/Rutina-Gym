@@ -6,3 +6,4 @@ dev-dist
 dist-dieta
 dist-claude
 dist-claude-gym
+.local-bd/

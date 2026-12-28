@@ -1,4 +1,3 @@
-import { fatigaEnDia, fatigaEnSesion } from './fatiga';
 import { DIAS, PERFIL, dia as getDia, ejercicio, type DiaId, type Ejercicio } from '../data/rutina';
 import { diaSugerido, textoSeries } from './analisis';
 import {
@@ -6,17 +5,20 @@ import {
   borrador,
   descargaActiva,
   diario,
-  escalera,
   guardarSesion,
+  gymHoy,
+  nombreGym,
+  setSinKg,
+  unidadBorrador,
   borrarSesion,
   medidas,
   notasEjercicio,
   nuevoBorrador,
-  pesoCorporal,
   revisando,
   revision,
   seriesHechas,
   sesiones,
+  setAjustes,
   setBorrador,
   setDiario,
   setMedidas,
@@ -24,14 +26,15 @@ import {
   setRevision,
   type Borrador
 } from './estado';
-import { PROMPT_REVISION, REGLAS_FIJAS, ajusteVigente, contextoRevision, leerRevision } from './revision';
+import { NOMBRE_MARCA, PROMPT_REVISION, REGLAS_FIJAS, ajusteVigente, contextoRevision, leerRevision } from './revision';
 import { db } from './db';
 import { informeClaude } from './exportar';
-import { fechaLarga, hoyISO, kg as fkg, uid } from './formato';
+import { fechaLarga, hoyISO, kg as fkg, pesoTxt, uid } from './formato';
 import { capacidad } from './nube';
-import { ordenarSesiones, planificar, type Plan } from './progresion';
-import type { EntradaDiario, Medida, Revision, Serie, Sesion } from './tipos';
-import { comoVariante, esVariante, nombreSustituto, planVariante, sesionesVariante } from './variantes';
+import { planHoy, planSiguiente, type PlanHoy } from './plan';
+import { ordenarSesiones, unidadDe } from './progresion';
+import type { Ajustes, EntradaDiario, Marca, Medida, Revision, Serie, Sesion, Unidad } from './tipos';
+import { claveMaquina, nombreSustituto, sesionesVariante } from './variantes';
 
 // El entrenador dentro de la app (solo en la versión de Claude): Claude recibe el estado de la
 // app en el mensaje y puede cambiarla con funciones de la página (capacidad `sample`).
@@ -62,44 +65,35 @@ export interface ErrorSample {
 export const usarSample = () => capacidad<Sample>('sample');
 
 const ahoraHora = () => new Date().toTimeString().slice(0, 5);
-const seriesTxt = (l: { kg: number; reps: number }[]) => l.map((s) => `${fkg(s.kg)}×${s.reps}`).join(' · ');
+const seriesTxt = (l: { kg: number; reps: number }[], u: Unidad = 'kg') => (u === 'num' ? 'agujero ' : '') + l.map((s) => `${fkg(s.kg)}×${s.reps}`).join(' · ');
 
-/** Plan de hoy de un ejercicio, con su variante si toca. */
-function planDe(ex: Ejercicio, b: Borrador | null): { plan: Plan; ex: Ejercicio } {
-  const base = sesiones.value.filter((s) => s.id !== b?.editando && (!b || s.fecha <= b.fecha));
-  const diaHoy = b && enDia(b.dia, ex.id) ? b.dia : ex.dia;
-  const ctx = {
-    sesiones: base,
-    gym: b?.gym ?? ajustes.value.gymPorDefecto,
-    escalera: escalera(ex.carga),
-    pesoCorporal: pesoCorporal.value,
+/** Plan de hoy de un ejercicio, como se vaya a hacer (rutina, variante u otra cosa). */
+function planDe(ex: Ejercicio, b: Borrador | null, sustituto = b?.sustituto?.[ex.id]): PlanHoy {
+  return planHoy(ex.id, {
+    sesiones: sesiones.value.filter((s) => s.id !== b?.editando && (!b || s.fecha <= b.fecha)),
+    gym: b?.gym ?? gymHoy(),
+    dia: b && enDia(b.dia, ex.id) ? b.dia : ex.dia,
     descarga: b?.descarga ?? descargaActiva(),
-    fatiga: fatigaEnSesion,
-    fatigaHoy: fatigaEnDia(ex.id, diaHoy)
-  };
-  if (ex.variante && esVariante(ex.id, b?.sustituto?.[ex.id])) {
-    return { plan: planVariante(ex, { ...ctx, escaleraDe: (e) => escalera(e.carga) }), ex: comoVariante(ex) };
-  }
-  return { plan: planificar(ex, ctx), ex };
+    sustituto,
+    unidad: b && sustituto === b.sustituto?.[ex.id] ? unidadBorrador(b, ex.id) : undefined,
+    sinAyuda: b?.marcas?.[ex.id]?.includes('sin-ayuda')
+  });
 }
 
-function estadoDia(d: DiaId, b: Borrador | null): string[] {
-  const out: string[] = [];
-  for (const id of getDia(d).bloques.flat()) {
-    const principal = ejercicio(id)!;
-    const { plan, ex } = planDe(principal, b);
-    const sus = b?.sustituto?.[id];
-    const hechas = (b?.ex[id] ?? []).filter((x): x is Serie => !!x);
-    const partes = [
-      `- ${id} · ${ex.nombre}${ex !== principal ? ` (variante de ${principal.corto})` : ''}${sus && ex === principal ? ` [hecho en su lugar: ${sus}]` : ''}`,
-      `toca ${plan.decision === 'nuevo' ? `elegir peso, ${ex.min}-${ex.max} reps` : seriesTxt(plan.series)} (${plan.decision})`
-    ];
-    if (hechas.length) partes.push(`apuntado: ${textoSeries(hechas)}`);
-    if (b?.exNotas[id]) partes.push(`nota de hoy: ${b.exNotas[id]}`);
-    out.push(partes.join(' · '));
-  }
-  return out;
+/** Una línea por ejercicio: qué toca, qué lleva apuntado y qué ha marcado. */
+export function lineaEjercicio(id: string, b: Borrador | null): string {
+  const { principal, plan, ex, tipo, unidad } = planDe(ejercicio(id)!, b);
+  const hechas = (b?.ex[id] ?? []).filter((x): x is Serie => !!x);
+  const partes = [
+    `- ${id} · ${ex.nombre}${tipo === 'variante' ? ` (variante de ${principal.corto})` : tipo === 'libre' ? ` [en lugar de ${principal.corto}]` : ''}`,
+    `toca ${plan.decision === 'nuevo' ? `elegir ${unidad === 'num' ? 'agujero' : 'peso'}, ${ex.min}-${ex.max} reps` : seriesTxt(plan.series, unidad)} (${plan.decision})`
+  ];
+  if (hechas.length) partes.push(`apuntado: ${textoSeries(hechas, unidad)}`);
+  if (b?.marcas?.[id]?.length) partes.push(`marcado: ${b.marcas[id].map((m) => NOMBRE_MARCA[m].toLowerCase()).join(', ')}`);
+  if (b?.exNotas[id]) partes.push(`nota de hoy: ${b.exNotas[id]}`);
+  return partes.join(' · ');
 }
+const estadoDia = (d: DiaId, b: Borrador | null): string[] => getDia(d).bloques.flat().map((id) => lineaEjercicio(id, b));
 
 function rutina(): string[] {
   const out: string[] = [];
@@ -116,31 +110,34 @@ function rutina(): string[] {
 export function instrucciones(): string {
   const hoy = hoyISO();
   const b = borrador.value;
-  const gyms = ajustes.value.gimnasios.map((g) => `${g.id} = ${g.nombre}`).join(', ');
+  const gyms = ajustes.value.gimnasios.map((g) => `${g.id} = ${g.nombre}${g.nota ? ` (${g.nota})` : ''}`).join('; ');
   const sesion = b
     ? [
-        `SESIÓN EN CURSO (sin guardar): ${getDia(b.dia).nombre} (${b.dia}), ${fechaLarga(b.fecha)}, gimnasio ${b.gym}${b.descarga ? ', semana de descarga' : ''}, ${seriesHechas(b)} series apuntadas.`,
+        `SESIÓN EN CURSO (sin guardar): ${getDia(b.dia).nombre} (${b.dia}), ${fechaLarga(b.fecha)}, gimnasio ${nombreGym(b.gym)} (${b.gym})${b.descarga ? ', semana de descarga' : ''}, ${seriesHechas(b)} series apuntadas.`,
         ...estadoDia(b.dia, b),
         b.notas ? `Notas de la sesión: ${b.notas}` : ''
       ]
-    : [`No hay sesión en curso. Día que toca según la semana: ${getDia(diaSugerido(sesiones.value, hoy)).nombre}.`, ...estadoDia(diaSugerido(sesiones.value, hoy), null)];
+    : [`No hay sesión en curso. Gimnasio de sus últimos días: ${nombreGym(gymHoy())}. Día que toca según la semana: ${getDia(diaSugerido(sesiones.value, hoy)).nombre}.`, ...estadoDia(diaSugerido(sesiones.value, hoy), null)];
   return [
     `Eres el entrenador de Rodrigo dentro de su app de rutina del gimnasio. Hoy es ${fechaLarga(hoy)} (${hoy}), son las ${ahoraHora()}.`,
     '',
     'Cómo hablarle: español de España, frases cortas, al grano, datos concretos antes que adjetivos. Si pide una decisión, una sola recomendación. Nada de lenguaje de anuncio. Sin tablas: el móvil es estrecho. Actúa como entrenador con experiencia: si algo afecta a la rutina (orden, fatiga, molestias, músculos sin trabajar), dilo con el motivo en una línea.',
     '',
-    'Quién es: 21 años, 1,81 m, ~72 kg, casi 3 años entrenando. Gimnasio principal Basic-Fit Luis Montoto (Sevilla). Objetivo: músculo y fuerza; prioridad brazos. 4 días desde el 16 dic: torso A (lunes), brazos (martes), torso B (jueves), pierna + brazo (domingo), ~1h15. El alternativo sustituye a la pierna cuando hay partido.',
+    'Quién es: 21 años, 1,81 m, ~72 kg, casi 3 años entrenando. Gimnasio principal Basic-Fit Luis Montoto (Sevilla); en vacaciones y puentes, el de Cabra (su pueblo). Objetivo: músculo y fuerza; prioridad brazos. 4 días desde el 16 dic: torso A (lunes), brazos (martes), torso B (jueves), pierna + brazo (domingo), ~1h15. El alternativo sustituye a la pierna cuando hay partido.',
     REGLAS_FIJAS,
     `Reglas de progresión de la app: ${PERFIL.reglas.join(' ')}`,
-    'Pesos en poleas y máquinas: no son comparables entre gimnasios ni entre máquinas distintas.',
+    'Pesos en poleas y máquinas: no son comparables entre gimnasios ni entre máquinas distintas; la app lleva un historial por gimnasio. Las mancuernas sí se comparan.',
+    'Máquinas sin kg: apunta el agujero del pasador contando desde arriba. "agujero 7" no son 7 kg: nunca lo compares con kg ni lo conviertas.',
     '',
     'Qué hacer con lo que te diga:',
-    '- Si dice que ha hecho (o va a hacer) un ejercicio en otra máquina o lo ha cambiado por otro: usa cambiar_ejercicio. Si es la variante que tiene la app (o equivale), pon por="variante"; si no, el nombre de lo que hizo. Esas series no cuentan para la progresión del de la rutina. Dile en una frase qué peso le toca si es la variante.',
+    '- Si dice que ha hecho (o va a hacer) un ejercicio en otra máquina o lo ha cambiado por otro: usa cambiar_ejercicio. Si es la variante que tiene la app (o equivale), pon por="variante"; si no, el nombre de lo que hizo (siempre el mismo nombre para la misma máquina: así la app guarda su historial y la próxima vez le da peso). Esas series no cuentan para la progresión del de la rutina. Dile en una frase qué peso le toca.',
+    '- Si no tiene quien le ayude a subir las mancuernas, va sin fuerzas, tiene una molestia en un ejercicio o la máquina estaba ocupada: usa marcar. Con "sin-ayuda" la app le da otro peso para hoy (un escalón menos y más reps) y un mal día no le baja el peso de la próxima vez. Dile el peso nuevo.',
+    '- Si dice que una máquina no pone kg y cuenta agujeros (o al revés): unidad_maquina. Vale para siempre en ese gimnasio.',
     '- Si te da series ("3 de 50 a 10, 9 y 8"), apúntalas con apuntar_series. Si no dice el ejercicio y no está claro, pregunta.',
     '- Molestias, sensaciones o correcciones: nota (de hoy o fija) o anotar_diario. Medidas (peso, brazo, cintura): guardar_medida.',
     '- Si cambia de gimnasio: cambiar_gimnasio. Si quiere empezar otro día de la rutina: empezar_dia.',
     '- Preguntas: contesta con los datos de abajo; para el historial de un ejercicio, ver_ejercicio. No inventes pesos ni registros.',
-    '- Si dice que un peso le cuesta demasiado o le sobra, o algo que el motor no puede saber (dolor, sin compañero para subir las mancuernas, máquina distinta): ajustar_peso para la próxima vez de ese ejercicio, con el motivo. Lo normal (reps que salen o no) ya lo ajusta el motor solo con lo que apunta.',
+    '- Si dice que un peso le cuesta demasiado o le sobra, o algo que el motor no puede saber (dolor que sigue, máquina distinta): ajustar_peso para la próxima vez de ese ejercicio, con el motivo. Lo normal (reps que salen o no) ya lo ajusta el motor solo con lo que apunta.',
     '- La sesión la guarda él con "Terminar" en la pestaña Entrenar. Tú no cambias la rutina (ejercicios, series, rangos): si hace falta, recomiéndalo y dile que lo pida en Claude Code.',
     '- Ids de ejercicio: solo los de la lista. Fechas en formato AAAA-MM-DD.',
     '',
@@ -165,7 +162,7 @@ function textoRevision(): string[] {
   return [
     '',
     `ÚLTIMA REVISIÓN (${r.fecha}, ${r.autor}): ${r.texto}`,
-    ...aj.map(([id, a]) => `Ajuste vigente para la próxima vez: ${ejercicio(id)?.corto} (${id}) ${fkg(a.kg)} kg${a.reps ? ` × ${a.reps.join('/')}` : ''} · ${a.motivo}`)
+    ...aj.map(([id, a]) => `Ajuste vigente para la próxima vez: ${ejercicio(id)?.corto} (${id}) ${pesoTxt(a.kg, a.unidad)}${a.reps ? ` × ${a.reps.join('/')}` : ''} · ${a.motivo}`)
   ];
 }
 
@@ -175,12 +172,7 @@ export async function revisarAlGuardar(s: Sesion) {
   if (!sample) return;
   revisando.value = true;
   try {
-    const ctx = contextoRevision(s, sesiones.value, {
-      gym: s.gym ?? ajustes.value.gymPorDefecto,
-      pesoCorporal: pesoCorporal.value,
-      descarga: false,
-      escalera: (e) => escalera(e.carga)
-    });
+    const ctx = contextoRevision(s, sesiones.value, planSiguiente(s, sesiones.value));
     const fijas = Object.entries(notasEjercicio.value).filter(([id, t]) => t && s.ex[id]).map(([id, t]) => `${id}: ${t}`);
     const { text } = await sample(
       [PROMPT_REVISION, REGLAS_FIJAS, fijas.length ? `Correcciones fijas por ejercicio:\n${fijas.join('\n')}` : '', ctx].filter(Boolean).join('\n\n')
@@ -200,8 +192,10 @@ export interface Deshacer {
   notas: Record<string, string>;
   medidas: Medida[];
   diario: EntradaDiario[];
+  ajustes: Ajustes;
+  revision: Revision | null;
 }
-export const foto = (): Deshacer => ({ borrador: borrador.value, sesiones: sesiones.value, notas: notasEjercicio.value, medidas: medidas.value, diario: diario.value });
+export const foto = (): Deshacer => ({ borrador: borrador.value, sesiones: sesiones.value, notas: notasEjercicio.value, medidas: medidas.value, diario: diario.value, ajustes: ajustes.value, revision: revision.value });
 export async function deshacer(d: Deshacer) {
   await setBorrador(d.borrador);
   const antes = new Map(d.sesiones.map((s) => [s.id, s]));
@@ -216,6 +210,8 @@ export async function deshacer(d: Deshacer) {
   }
   if (d.medidas !== medidas.value) await setMedidas(d.medidas);
   if (d.diario !== diario.value) await setDiario(d.diario);
+  if (d.ajustes !== ajustes.value) await setAjustes(d.ajustes);
+  if (d.revision !== revision.value) await setRevision(d.revision);
 }
 
 // ── Herramientas ──
@@ -265,12 +261,12 @@ function destinoSesion(fArg: unknown): Destino {
 
 async function guardarDestino(d: Destino, cambio: (x: Borrador | Sesion) => void) {
   if (d.tipo === 'borrador') {
-    const nb: Borrador = { ...d.b, ex: { ...d.b.ex }, pesos: { ...d.b.pesos }, exNotas: { ...d.b.exNotas }, sustituto: d.b.sustituto ? { ...d.b.sustituto } : undefined };
+    const nb: Borrador = { ...d.b, ex: { ...d.b.ex }, pesos: { ...d.b.pesos }, exNotas: { ...d.b.exNotas }, sustituto: d.b.sustituto ? { ...d.b.sustituto } : undefined, marcas: { ...d.b.marcas }, unidades: d.b.unidades ? { ...d.b.unidades } : undefined };
     cambio(nb);
     if (nb.sustituto && !Object.keys(nb.sustituto).length) nb.sustituto = undefined;
     await setBorrador(nb);
   } else {
-    const ns: Sesion = { ...d.s, ex: { ...d.s.ex }, exNotas: d.s.exNotas ? { ...d.s.exNotas } : undefined, sustituto: d.s.sustituto ? { ...d.s.sustituto } : undefined };
+    const ns: Sesion = { ...d.s, ex: { ...d.s.ex }, exNotas: d.s.exNotas ? { ...d.s.exNotas } : undefined, sustituto: d.s.sustituto ? { ...d.s.sustituto } : undefined, ...(d.s.marcas ? { marcas: { ...d.s.marcas } } : {}), ...(d.s.unidades ? { unidades: { ...d.s.unidades } } : {}) };
     cambio(ns);
     if (ns.sustituto && !Object.keys(ns.sustituto).length) ns.sustituto = undefined;
     if (ns.exNotas && !Object.keys(ns.exNotas).length) ns.exNotas = undefined;
@@ -314,13 +310,16 @@ export function herramientas(cambios: string[], alCambiar: () => void): Herramie
           x.sustituto = { ...(x.sustituto ?? {}) };
           if (valor) x.sustituto[ex.id] = valor;
           else delete x.sustituto[ex.id];
-          if ('pesos' in x) delete x.pesos[ex.id];
+          if ('pesos' in x) {
+            delete x.pesos[ex.id];
+            if (x.unidades) delete x.unidades[ex.id];
+          }
         });
         const nombre = valor ? nombreSustituto(ex.id, valor) : ex.nombre;
         let extra = '';
-        if (d.tipo === 'borrador' && valor && esVariante(ex.id, valor)) {
-          const { plan } = planDe(ex, borrador.value);
-          extra = plan.decision === 'nuevo' ? 'Sin datos para calcular el peso: que elija uno.' : `Le toca ${seriesTxt(plan.series)} (${plan.motivo})`;
+        if (d.tipo === 'borrador' && valor) {
+          const { plan, unidad } = planDe(ex, borrador.value);
+          extra = plan.decision === 'nuevo' ? `Sin datos para calcularlo: que elija él. (${plan.motivo})` : `Le toca ${seriesTxt(plan.series, unidad)} (${plan.motivo})`;
         }
         return hecho(valor ? `${ex.corto} → ${nombre} ${cuando(d.fecha)}` : `${ex.corto}: vuelve al de la rutina ${cuando(d.fecha)}`, extra);
       }
@@ -328,7 +327,7 @@ export function herramientas(cambios: string[], alCambiar: () => void): Herramie
     {
       name: 'apuntar_series',
       description:
-        'Apunta las series de un ejercicio (kg y reps; bajada opcional). Por defecto sustituye las que hubiera; con añadir=true las suma al final. series=[] borra las de ese ejercicio. Sin fecha: la sesión en curso, la guardada de hoy o una nueva de hoy.',
+        'Apunta las series de un ejercicio (kg y reps; bajada opcional). Si la máquina va por agujeros, en kg pon el número del agujero. Por defecto sustituye las que hubiera; con añadir=true las suma al final. series=[] borra las de ese ejercicio. Sin fecha: la sesión en curso, la guardada de hoy o una nueva de hoy.',
       inputSchema: {
         type: 'object',
         properties: {
@@ -360,9 +359,58 @@ export function herramientas(cambios: string[], alCambiar: () => void): Herramie
           if (lista.length) x.ex[ex.id] = lista;
           else delete x.ex[ex.id];
         });
-        const sus = (d.tipo === 'borrador' ? borrador.value?.sustituto : sesiones.value.find((s) => s.id === d.s.id)?.sustituto)?.[ex.id];
+        const ahora = d.tipo === 'borrador' ? borrador.value : sesiones.value.find((s) => s.id === d.s.id);
+        const sus = ahora?.sustituto?.[ex.id];
+        const u: Unidad = d.tipo === 'borrador' ? (borrador.value ? unidadBorrador(borrador.value, ex.id) : 'kg') : unidadDe(d.s, ex.id);
         const nombre = sus ? nombreSustituto(ex.id, sus) : ex.corto;
-        return hecho(nuevas.length ? `${nombre} ${cuando(d.fecha)}: ${textoSeries(nuevas)}${i.anadir ? ' (añadidas)' : ''}` : `${nombre} ${cuando(d.fecha)}: series borradas`);
+        return hecho(nuevas.length ? `${nombre} ${cuando(d.fecha)}: ${textoSeries(nuevas, u)}${i.anadir ? ' (añadidas)' : ''}` : `${nombre} ${cuando(d.fecha)}: series borradas`);
+      }
+    },
+    {
+      name: 'marcar',
+      description:
+        'Marca lo que ha pasado hoy en un ejercicio: "sin-ayuda" (no hay compañero para subir las mancuernas; la app baja un escalón y sube reps hoy), "cansado", "molestia" u "ocupada" (la máquina). Un ejercicio marcado no baja el peso de la próxima vez si sale peor. quitar=true quita la marca.',
+      inputSchema: {
+        type: 'object',
+        properties: { ejercicio: { type: 'string' }, marca: { type: 'string', enum: ['sin-ayuda', 'cansado', 'molestia', 'ocupada'] }, quitar: { type: 'boolean' }, fecha: { type: 'string' } },
+        required: ['ejercicio', 'marca']
+      },
+      async execute(i) {
+        const ex = exDe(i.ejercicio);
+        const marca = String(i.marca) as Marca;
+        if (!(marca in NOMBRE_MARCA)) throw new Error('marca: sin-ayuda, cansado, molestia u ocupada.');
+        const d = destino(ex, i.fecha);
+        await guardarDestino(d, (x) => {
+          const l = (x.marcas?.[ex.id] ?? []).filter((m) => m !== marca);
+          x.marcas = { ...(x.marcas ?? {}), [ex.id]: i.quitar ? l : [...l, marca] };
+          if (!x.marcas[ex.id].length) delete x.marcas[ex.id];
+          if ('pesos' in x && marca === 'sin-ayuda') delete x.pesos[ex.id];
+        });
+        let extra = '';
+        if (d.tipo === 'borrador' && marca === 'sin-ayuda') {
+          const { plan, unidad } = planDe(ex, borrador.value);
+          if (plan.decision !== 'nuevo') extra = `Hoy le toca ${seriesTxt(plan.series, unidad)} (${plan.motivo})`;
+        }
+        return hecho(`${ex.corto} ${cuando(d.fecha)}: ${i.quitar ? 'quitada la marca ' : ''}${NOMBRE_MARCA[marca].toLowerCase()}`, extra);
+      }
+    },
+    {
+      name: 'unidad_maquina',
+      description:
+        'Dice si una máquina se apunta por agujeros (no pone kg) o en kg en un gimnasio. Vale para siempre en ese gimnasio, para el ejercicio tal como se hace hoy (rutina, variante u otra máquina). Las series ya apuntadas hoy pasan a esa unidad.',
+      inputSchema: { type: 'object', properties: { ejercicio: { type: 'string' }, unidad: { type: 'string', enum: ['agujeros', 'kg'] } }, required: ['ejercicio', 'unidad'] },
+      async execute(i) {
+        const ex = exDe(i.ejercicio);
+        const sin = String(i.unidad) === 'agujeros';
+        const b = borrador.value;
+        const gym = b?.gym ?? gymHoy();
+        await setSinKg(claveMaquina(ex.id, b?.sustituto?.[ex.id]), gym, sin);
+        if (b) {
+          const { [ex.id]: _u, ...unidades } = b.unidades ?? {};
+          const { [ex.id]: _p, ...pesos } = b.pesos;
+          await setBorrador({ ...b, pesos, unidades: b.editando ? { ...unidades, [ex.id]: sin ? 'num' : 'kg' } : unidades });
+        }
+        return hecho(`${ex.corto} en ${nombreGym(gym, true)}: ${sin ? 'por agujeros' : 'en kg'}`);
       }
     },
     {
@@ -403,34 +451,25 @@ export function herramientas(cambios: string[], alCambiar: () => void): Herramie
     },
     {
       name: 'ver_ejercicio',
-      description: 'Devuelve el historial de un ejercicio (últimas 6 sesiones, también las de su variante), lo que toca hoy y su corrección fija.',
+      description: 'Devuelve el historial de un ejercicio (últimas 8 sesiones, también las de su variante), lo que toca hoy y su corrección fija.',
       inputSchema: { type: 'object', properties: { ejercicio: { type: 'string' } }, required: ['ejercicio'] },
       execute(i) {
         const ex = exDe(i.ejercicio);
-        const gyms = new Map(ajustes.value.gimnasios.map((g) => [g.id, g.nombre]));
-        const ss = [...ordenarSesiones(sesiones.value)].reverse().filter((s) => s.ex[ex.id]?.length).slice(0, 6);
+        const ss = [...ordenarSesiones(sesiones.value)].reverse().filter((s) => s.ex[ex.id]?.length).slice(0, 8);
         const l = [`${ex.nombre} (${ex.id}) · ${ex.series}×${ex.min}-${ex.max} RIR ${ex.rir} · carga: ${ex.carga}`];
         for (const s of ss) {
           const sus = s.sustituto?.[ex.id];
-          l.push(`${s.fecha} · ${s.gym ? gyms.get(s.gym) ?? s.gym : 'gym sin confirmar'}${sus ? ` · hecho en su lugar: ${nombreSustituto(ex.id, sus)}` : ''}: ${textoSeries(s.ex[ex.id])}`);
+          const m = s.marcas?.[ex.id]?.map((x) => NOMBRE_MARCA[x].toLowerCase()).join(', ');
+          l.push(`${s.fecha} · ${nombreGym(s.gym)}${sus ? ` · hecho en su lugar: ${nombreSustituto(ex.id, sus)}` : ''}${m ? ` · ${m}` : ''}: ${textoSeries(s.ex[ex.id], unidadDe(s, ex.id))}`);
         }
         if (!ss.length) l.push('Sin registros.');
-        const b = borrador.value;
-        const { plan } = planDe(ex, b && enDia(b.dia, ex.id) ? { ...b, sustituto: undefined } : null);
-        l.push(`Hoy toca: ${plan.decision === 'nuevo' ? 'elegir peso' : seriesTxt(plan.series)} (${plan.motivo})`);
-        if (ex.variante) {
-          const pv = planVariante(ex, {
-            sesiones: sesiones.value,
-            gym: borrador.value?.gym ?? ajustes.value.gymPorDefecto,
-            escalera: escalera(ex.variante.carga),
-            pesoCorporal: pesoCorporal.value,
-            descarga: false,
-            fatiga: fatigaEnSesion,
-            fatigaHoy: fatigaEnDia(ex.id, ex.dia),
-            escaleraDe: (e) => escalera(e.carga)
-          });
-          l.push(`Variante: ${ex.variante.nombre} (${ex.variante.cuando}). Le tocaría ${pv.decision === 'nuevo' ? 'elegir peso' : seriesTxt(pv.series)}. Veces hecha: ${sesionesVariante(ex, sesiones.value).length}.`);
-        }
+        const b = borrador.value && enDia(borrador.value.dia, ex.id) ? borrador.value : null;
+        const hoy = (sustituto?: string) => {
+          const p = planHoy(ex.id, { gym: borrador.value?.gym ?? gymHoy(), dia: b?.dia ?? ex.dia, sustituto, sinAyuda: b?.marcas?.[ex.id]?.includes('sin-ayuda') });
+          return `${p.plan.decision === 'nuevo' ? `elegir ${p.unidad === 'num' ? 'agujero' : 'peso'}` : seriesTxt(p.plan.series, p.unidad)} (${p.plan.motivo})`;
+        };
+        l.push(`Hoy toca en ${nombreGym(borrador.value?.gym ?? gymHoy())}: ${hoy()}`);
+        if (ex.variante) l.push(`Variante: ${ex.variante.nombre} (${ex.variante.cuando}). Le tocaría ${hoy(ex.variante.id)}. Veces hecha: ${sesionesVariante(ex, sesiones.value).length}.`);
         if (notasEjercicio.value[ex.id]) l.push(`Corrección fija: ${notasEjercicio.value[ex.id]}`);
         return l.join('\n');
       }
@@ -488,11 +527,13 @@ export function herramientas(cambios: string[], alCambiar: () => void): Herramie
           await setRevision(base);
           return hecho(`${ex.corto}: sin ajuste, manda el motor`);
         }
-        const kg = escalera(ex.carga).ajustar(num(i.kg));
+        const gymAj = borrador.value?.gym ?? gymHoy();
+        const { esc, unidad } = planHoy(ex.id, { gym: gymAj, dia: ex.dia });
+        const kg = esc.ajustar(num(i.kg));
         const reps = Array.isArray(i.reps) ? i.reps.map(num).filter((n) => Number.isInteger(n) && n > 0 && n < 50) : [];
-        base.ajustes![ex.id] = { kg, reps: reps.length ? reps : undefined, motivo };
+        base.ajustes![ex.id] = { kg, reps: reps.length ? reps : undefined, motivo, gym: gymAj, ...(unidad === 'num' ? { unidad } : {}) };
         await setRevision(base);
-        return hecho(`${ex.corto}: la próxima vez ${fkg(kg)} kg${reps.length ? ` × ${reps.join('/')}` : ''} (${motivo})`);
+        return hecho(`${ex.corto}: la próxima vez en ${nombreGym(gymAj, true)}, ${pesoTxt(kg, unidad)}${reps.length ? ` × ${reps.join('/')}` : ''} (${motivo})`);
       }
     },
     {
@@ -525,8 +566,9 @@ export function herramientas(cambios: string[], alCambiar: () => void): Herramie
 }
 
 export const SUGERENCIAS = [
-  'Hoy he hecho el jalón en otra máquina',
+  'Hoy no tengo ayuda en el press inclinado',
   'La prensa está ocupada, ¿qué hago?',
+  'Esta máquina no pone kg, cuento agujeros',
   '¿Qué me toca hoy en el press inclinado?',
   'Me molesta la muñeca izquierda',
   '¿Cómo voy en brazos?'
@@ -546,6 +588,8 @@ export function mensajeError(e: ErrorSample): string {
       return 'La conversación es muy larga. Borra el chat y vuelve a preguntar.';
     case 'refused':
       return 'Claude no ha querido responder a eso. Prueba a decirlo de otra forma.';
+    case 'unavailable':
+      return 'Claude no está disponible aquí. Abre la app desde Claude.';
     case 'cancelled':
       return 'Parado.';
     default:
