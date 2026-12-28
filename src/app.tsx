@@ -1,8 +1,13 @@
 import { Descanso } from './components/Descanso';
-import { IcoAjustes, IcoDisco, IcoGrafica, IcoLista, IcoNota } from './components/Iconos';
-import { borrador, cargado, seriesHechas } from './lib/estado';
+import { TabAjustes, TabClaude, TabEntrenar, TabHistorial, TabNotas, TabProgreso } from './components/Iconos';
+import { dia as getDia } from './data/rutina';
+import { diaSugerido } from './lib/analisis';
+import { hoyISO } from './lib/formato';
+import { errorGuardado } from './lib/db';
+import { borrador, cargado, diaEnPantalla, seriesHechas, sesiones, sincronizando } from './lib/estado';
 import { ir, ruta } from './lib/ruta';
 import { Ajustes } from './views/Ajustes';
+import { Chat } from './views/Chat';
 import { Entrenar } from './views/Entrenar';
 import { Ficha } from './views/Ficha';
 import { DetalleSesion, Historial } from './views/Historial';
@@ -10,11 +15,12 @@ import { Notas } from './views/Notas';
 import { Progreso } from './views/Progreso';
 
 const TABS = [
-  { v: 'entrenar', nombre: 'Entrenar', Ico: IcoDisco },
-  { v: 'historial', nombre: 'Historial', Ico: IcoLista },
-  { v: 'progreso', nombre: 'Progreso', Ico: IcoGrafica },
-  { v: 'notas', nombre: 'Notas', Ico: IcoNota },
-  { v: 'ajustes', nombre: 'Ajustes', Ico: IcoAjustes }
+  { v: 'entrenar', nombre: 'Entrenar', Ico: TabEntrenar },
+  ...(__CLAUDE__ ? [{ v: 'claude' as const, nombre: 'Claude', Ico: TabClaude }] : []),
+  { v: 'historial', nombre: 'Historial', Ico: TabHistorial },
+  { v: 'progreso', nombre: 'Progreso', Ico: TabProgreso },
+  { v: 'notas', nombre: 'Notas', Ico: TabNotas },
+  { v: 'ajustes', nombre: 'Ajustes', Ico: TabAjustes }
 ] as const;
 
 export function App({ actualizar }: { actualizar?: () => void }) {
@@ -22,10 +28,19 @@ export function App({ actualizar }: { actualizar?: () => void }) {
   const r = ruta.value;
   const activa = r.v === 'ejercicio' ? 'entrenar' : r.v === 'sesion' ? 'historial' : r.v;
   const enCurso = seriesHechas(borrador.value) > 0;
+  // La pestaña activa lleva el color del día de rutina que tienes delante.
+  const diaTab = diaEnPantalla.value ?? borrador.value?.dia ?? diaSugerido(sesiones.value, hoyISO());
   return (
     <>
+      {sincronizando.value && (
+        <div class="sincro" aria-live="polite">
+          <span>Sincronizando con Claude…</span>
+        </div>
+      )}
       <main class="principal">
+        {errorGuardado.value && <p class="aviso-nube">{errorGuardado.value}</p>}
         {r.v === 'entrenar' && <Entrenar />}
+        {__CLAUDE__ && r.v === 'claude' && <Chat />}
         {r.v === 'historial' && <Historial />}
         {r.v === 'progreso' && <Progreso />}
         {r.v === 'notas' && <Notas />}
@@ -34,10 +49,12 @@ export function App({ actualizar }: { actualizar?: () => void }) {
         {r.v === 'sesion' && <DetalleSesion id={r.id} key={r.id} />}
       </main>
       <Descanso />
-      <nav class="tabs" aria-label="Secciones">
+      <nav class={`tabs${TABS.length > 5 ? ' seis' : ''}`} aria-label="Secciones" style={{ '--tab-dia': getDia(diaTab).color }}>
         {TABS.map(({ v, nombre, Ico }) => (
           <button key={v} class={`tab ${activa === v ? 'activa' : ''}`} onClick={() => ir({ v })} aria-current={activa === v ? 'page' : undefined}>
-            <Ico size={22} />
+            <span class="pildora">
+              <Ico size={24} relleno={activa === v} />
+            </span>
             <span>{nombre}</span>
             {v === 'entrenar' && enCurso && activa !== 'entrenar' && <span class="tab-punto" aria-label="sesión en curso" />}
           </button>

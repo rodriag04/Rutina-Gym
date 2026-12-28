@@ -22,7 +22,7 @@ const base = process.env.BASE || '/';
 
 export default defineConfig({
   base,
-  define: { __VERSION__: JSON.stringify(pkg.version) },
+  define: { __VERSION__: JSON.stringify(pkg.version), __CLAUDE__: 'false', __VERSION_DIETA__: '"test"' },
   resolve: { alias: { '@perfil': raiz(`./src/perfiles/${perfil}/index.ts`) } },
   plugins: [
     preact(),
@@ -62,10 +62,11 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2,json}'],
-        globIgnores: otros.map((p) => `**/iconos/${p}/**`),
+        globIgnores: [...otros.map((p) => `**/iconos/${p}/**`), '**/portada.png'],
         navigateFallback: 'index.html',
         // La app de Rodrigo vive en la carpeta padre: no debe responder por las de los demás.
-        navigateFallbackDenylist: otros.map((p) => new RegExp(`/${p}/`)),
+        // La app de comidas (/dieta/) tampoco: tiene su propio service worker.
+        navigateFallbackDenylist: [...otros.map((p) => new RegExp(`/${p}/`)), /\/dieta\//, /\/ir\//],
         cleanupOutdatedCaches: true
       }
     })

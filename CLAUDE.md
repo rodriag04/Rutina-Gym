@@ -2,7 +2,7 @@
 
 Exportado el 17 nov 2026 desde el proyecto "Rutina Gym" de Claude. Ese proyecto sigue activo en paralelo.
 
-## Estado del repositorio (17 nov 2026)
+## Estado del repositorio (16 dic 2026)
 
 - App nueva: PWA con Vite + Preact + TypeScript, sin backend. Datos en IndexedDB del móvil (copia mínima en localStorage). Ver `README.md`.
 - Publicada en https://rodriag04.github.io/Rutina-Gym/ (GitHub Pages). Cada push a la rama principal la vuelve a publicar con `.github/workflows/publicar.yml`.
@@ -10,9 +10,14 @@ Exportado el 17 nov 2026 desde el proyecto "Rutina Gym" de Claude. Ese proyecto 
   - `rodrigo` (por defecto): /Rutina-Gym/.
   - `maricarmen` (su madre, 53 años, 2 días/semana, ~45-50 min, prioridad piernas y glúteo): /Rutina-Gym/maricarmen/. Adaptada de su tabla "The Natural Way · Liberto Level I" (A/B/C a 3 días). Sin historial: la primera vez elige ella los pesos. Semana suave fija cada 4 semanas. Textos sencillos (sin "RIR").
   - `npm run dev:maricarmen` para verla en local; `npm run build:pages` compila las dos como en GitHub Pages.
+- App de comidas aparte en `dieta/` (24 nov 2026), publicada en /Rutina-Gym/dieta/. Versión con chat de Claude (26 nov): https://claude.ai/artifact/SgNVpU9v8jwY9iTSNumM2r (`npm run build:claude`). Contexto, reglas y código en `dieta/README.md`. No mezclar con la app de la rutina.
+- Comidas (9 dic): hoja "Cambiar" en cada comida (otro plato con todas las opciones y puntuación de nutricionista, intercambios de ingredientes, otra cosa), 20 recetas nuevas, recorte del día cuando se pasa de kcal (sin postre ni media grasa, la proteína no se toca) y arranque instantáneo dentro de Claude (lecturas en paralelo + copia local). Ver `dieta/README.md`.
+- Variantes (26 nov): cada ejercicio activo de Rodrigo tiene `variante` en `src/perfiles/rodrigo/index.ts` (mismos músculos, otra máquina, respeta los vetos). Se guarda con el id del principal y `sustituto[id] = '<id>v'`; el peso sale de `src/lib/variantes.ts` (historial propio → fuente × factor). El texto libre en `sustituto` = otra máquina sin variante definida.
+- Versión dentro de Claude con chat (26 nov): https://claude.ai/artifact/Wm2WCDVUiwi6SLovW7qAUy (`npm run build:claude-gym`, publicar `dist-claude-gym/rutina-de-rodrigo.html` en esa dirección con capabilities db owner-only, sample con imágenes y downloads). Datos en la base del artifact (`sesiones/<id>`, `app/<clave>`), aparte de los del iPhone. Herramientas del chat en `src/lib/asistente.ts`.
 - Comandos: `npm run dev`, `npm test` (motor de progresión e importación), `npm run build` (sale en `dist/`). `lab.html` en dev muestra todas las figuras animadas.
 - Código: `src/data/rutina.ts` (ejercicios, días, músculos, técnica, cambios), `src/data/musculos.ts`, `src/lib/progresion.ts` (reglas de peso y reps), `src/lib/analisis.ts` (avisos, descarga, saltos, series semanales), `src/components/animaciones.tsx` (figuras), `src/components/MapaMuscular.tsx`.
 - Del paquete original solo llegó este archivo. `app-actual/`, `imagenes/`, `memoria-proyecto/`, `rutina/` y `datos/plan-*.json` no están. `datos/sesiones.json` y `datos/series.csv` se reconstruyeron desde el historial de abajo (13 sesiones, 244 series; lo comprueban los tests y la app al importar).
+- Rutina nueva y motor autorregulado (16 dic): ver "Rutina vigente" y "Reglas de progresión". La versión de Claude arranca desde una copia local (`rodrigo-copia-local` en localStorage) y sincroniza después con la base del artifact.
 - Gimnasio en las sesiones importadas: 29 oct y 2 nov = otro; 3 nov = sin confirmar (null); el resto = Sevilla sin confirmar. La app pide confirmarlo en Historial.
 
 ## Quién soy
@@ -39,18 +44,20 @@ Exportado el 17 nov 2026 desde el proyecto "Rutina Gym" de Claude. Ese proyecto 
 - La alimentación la llevo en otro proyecto. No va aquí. La grasa de la barriga es cosa de la dieta.
 - Si la rutina cambia, mantener los ids de ejercicio (`lun-1`, `jue-3a`...) o el historial deja de casar.
 
-## Rutina vigente
+## Rutina vigente (desde el 16 dic 2026)
 
-Detalle completo (series, reps, descanso, RIR, músculos, técnica en una frase): `datos/rutina.json` y `rutina/rutina-octubre-2026.md`.
-RIR = repeticiones en recámara. "a/b" = superserie.
+Montada tras valorar los vídeos de TikTok (16 dic): frecuencia 2 por músculo, día de brazos, y ningún brazo justo después del músculo grande que lo fatiga. Definida en `src/perfiles/rodrigo/index.ts` (días `ta`, `br`, `tb`, `pi`, `alt`). RIR = repeticiones en recámara. "a/b" = superserie.
 
-- **Lunes (pecho, hombro, tríceps, ~65 min)**: 1 press inclinado mancuernas 4×6-10 · 2 press plano máquina 3×6-10 · 3 aperturas máquina 3×12-15 · 4 laterales mancuerna 4×12-15 · 5 extensión trasnuca polea cuerda 3×10-15 · 6 extensión polea alta 3×10-15.
-- **Martes (espalda, bíceps, ~62 min)**: 1 jalón ancho 4×6-10 · 2 remo polea baja agarre estrecho (V) 3×8-12 · 3 remo máquina apoyo pecho agarre abierto 3×8-12 · 4 pullover polea alta 3×12-15 · 5 curl inclinado mancuernas 3×8-12 (2 RIR) · 6 curl martillo 3×8-12 (2 RIR). Face pull (`mar-7`) retirado el 17 nov.
-- **Jueves (brazos, hombro, ~60 min)**: 1 curl predicador barra Z 4×8-12 · 2 fondos máquina 4×6-10 · 3a curl bayesiano polea 3×10-15 + 3b extensión a un brazo por encima de la cabeza 3×10-15 · 4a laterales polea 4×12-15 + 4b aperturas invertidas (pájaros) 4×12-15. Sin press militar (quitado a propósito). Femoral del jueves (`jue-5`) retirado el 17 nov.
-- **Domingo (pierna, brazo, ~62 min)**: 1a curl polea baja barra Z 3×10-15 + 1b extensión polea alta barra V 3×12-15 (2 RIR, nunca al fallo) · 2a prensa 4×8-12 + 2b gemelos en la prensa 4×10-15 (`dom-6a`) · 3 femoral sentado 4×10-12 · 4 extensión cuádriceps 3×12-15 · 5a aductores (cerrar) 3×10-15 (`dom-5`) + 5b abductores (abrir) 3×12-15 (`dom-6b`).
-- **Alt (sustituto del domingo sin pierna, por partido)**: 1 dominadas 4×6-10 (kg = lastre) · 2 remo en polea baja con barra agarre supino 4×6-10 (antes remo con barra de pie) · 3 press militar mancuernas sentado 3×8-12 (2 RIR) · 4a curl alterno de pie 3×8-12 + 4b press francés barra Z 3×8-12 (2 RIR). No cuenta en las series semanales.
-- Series directas por semana: bíceps 16, tríceps 16, pecho 10, dorsal 10, espalda alta 6, lateral 8, posterior 7, cuádriceps 7, isquios 4, gemelo 4.
-- Los ids no cambian aunque cambie el orden: la app calcula las etiquetas (1, 2a, 2b…) del orden real.
+- **Lunes · Torso A (pecho alto y espalda, ~72 min)**: 1 press inclinado mancuernas 4×6-10 (`lun-1`) · 2 jalón ancho 4×6-10 (`mar-1`) · 3 aperturas máquina 3×12-15 (`lun-3`) · 4 remo polea baja agarre estrecho 3×8-12 (`mar-2`) · 5 laterales mancuerna 4×12-15 (`lun-4`).
+- **Martes · Brazos (~62 min)**: 0 press militar mancuernas sentado 3×8-12, 2 RIR (`alt-3`, añadido a petición suya el 16 dic; la primera vez el peso sale del press inclinado × 0,75) · 1a predicador barra Z 4×8-12 (`jue-1`) + 1b fondos máquina 4×6-10 (`jue-2`) · 2a bayesiano 4×10-15 (`jue-3a`) + 2b extensión a un brazo por encima de la cabeza 4×10-15 (`jue-3b`) · 3a martillo 3×8-12, 2 RIR (`mar-6`) + 3b trasnuca polea cuerda 3×10-15 (`lun-5`).
+- **Jueves · Torso B (pecho, espalda, hombro, ~68 min)**: 1 press plano máquina 4×6-10 (`lun-2`, ahora primero y con 4 series) · 2 curl inclinado 3×8-12, 2 RIR (`mar-5`, tras el press: bíceps fresco) · 3 remo máquina apoyo pecho 3×8-12 (`mar-3`) · 4 pullover polea alta 3×12-15 (`mar-4`) · 5 extensión polea alta 3×10-15 (`lun-6`, tras la espalda: tríceps fresco) · 6a laterales polea 4×12-15 (`jue-4a`) + 6b pájaros 4×12-15 (`jue-4b`).
+- **Domingo · Pierna + brazo (~62 min)**: igual que antes: 1a curl polea baja barra Z + 1b extensión barra V (2 RIR) · 2a prensa 4×8-12 + 2b gemelos en la prensa · 3 femoral sentado 4×10-12 · 4 extensión cuádriceps 3×12-15 · 5a aductores + 5b abductores.
+- **Alt (sustituto del domingo sin pierna)**: dominadas · remo polea baja barra supino · 3a curl alterno + 4b extensión polea alta con cuerda (`alt-4b`, antes press francés: no lo hago). No cuenta en las series semanales.
+- Series directas por semana: bíceps 17, tríceps 17, pecho 11, dorsal 10, espalda alta 6, lateral 8, posterior 7, cuádriceps 7, isquios 4, gemelo 4. Bíceps y tríceps entrenan 3 días (mar, jue, dom); pecho, espalda y hombro 2 (lun, jue).
+- Los días viejos (`lun`, `mar`, `jue`, `dom`) siguen en el perfil con `retirado: '2026-12-16'` para leer el historial; `equivalencias` dice qué día nuevo sigue a cada viejo. Los ids de ejercicio no cambian.
+- Valoración de los vídeos (guillempujool): orden y prefatiga, de acuerdo (mis notas del 5 y 16 nov lo confirman); tríceps por encima de la cabeza, sí (Maeo 2023, ~1,4× en un estudio); frecuencia 2 y día de brazos, sí. "Solo 2 ejercicios de pecho", a medias (cuentan las series). Press militar no imprescindible (lo había quitado); el 16 dic pidió meterlo al principio del día de brazos y va ahí: en el lunes no cabía (81 min). Press francés cambiado por mis ejercicios.
+
+Rutina anterior (hasta el 15 dic): lunes pecho-hombro-tríceps, martes espalda-bíceps, jueves brazos-hombro, domingo pierna-brazo. Detalle en el historial de abajo.
 
 Decisiones ya tomadas (no volver a discutir):
 - Remo del martes: polea baja con agarre estrecho (27 oct). Si está ocupada, la máquina del ejercicio 3 con las asas verticales.
@@ -67,10 +74,21 @@ Cambios del 17 nov (app nueva, hechos como entrenador; motivo en una línea):
 - Progresión: subir exige 1.ª serie en el máximo y 2.ª a 1; si el siguiente peso es un salto grande (más del 10 %) y no llegarías al mínimo, antes se suben reps hasta máximo+3. Las series de prueba con más peso cuentan (convertidas con Epley); las de menos peso se ignoran.
 - Descarga: "perder reps" = mismo peso y 2 reps menos en total, o 1RM estimado un 6 % peor si cambió el peso.
 
-## Reglas de progresión (las que usa la app actual)
+## Reglas de progresión
 
+Motor autorregulado desde el 16 dic (`src/lib/progresion.ts`, `src/lib/fatiga.ts`). Resumen:
+- 1RM estimado (Epley) de las 3 últimas sesiones comparables (pesos 0,55/0,3/0,15), corregido por la fatiga con la que llegaste a ese ejercicio (series previas del mismo músculo: −1,5 % por serie, hasta 10).
+- Caída de reps entre series sacada de tus propios datos. Con eso busca el peso con el que todas las series entran en el rango.
+- Baja un escalón si la última vez tuviste que bajar peso a mitad o las series se te caían por debajo del mínimo. Nunca más de un escalón de golpe salvo que siga sin entrar.
+- Sube si llegaste al máximo (1.ª en máximo, resto a 1) o si con el siguiente escalón te sobran reps. Si el siguiente escalón es un salto de más del 10 %, antes sube reps hasta máximo+3.
+- Como mucho +2 reps por serie respecto a la última vez con el mismo peso. Si hoy el orden te deja más fresco que la última vez, cuenta la mitad de esa ventaja.
+- Copias repetidas de una sesión se ignoran.
+- Revisión de Claude al guardar cada sesión (`src/lib/revision.ts`, `revisarAlGuardar` en `src/lib/asistente.ts`): lee la sesión, notas, energía y molestias y puede poner ajustes de peso para la próxima vez (`app/revision`). Un ajuste caduca en cuanto se vuelve a guardar ese ejercicio. Desde el chat: herramienta `ajustar_peso`.
+- Revisión nocturna (tarea programada, 23:43 hora de Madrid): exporta la base del artifact y ejecuta `npx vite-node scripts/revision-noche.ts <carpeta>`. Si la última sesión no tiene revisión, la hace y la guarda en `app/revision` (`--validar` comprueba el JSON).
+
+Reglas que siguen igual:
 - Calentamiento: 5 min de bici o elíptica + series de aproximación en el primer ejercicio pesado. Los calentamientos NO se apuntan.
-- Series rectas: un solo peso para todas. Si llegas al máximo del rango, sube el salto mínimo (mancuernas +2 kg, prensa +5, resto +2,5 o el siguiente escalón de la máquina) y vuelve a reps mínimo a mínimo+2. Si quedas 3 o más por debajo del mínimo, baja un salto. Si no, mismo peso y busca una rep más.
+- Series rectas: un solo peso para todas. Los saltos van al siguiente escalón que exista.
 - Para calcular, se ignoran las series con menos del 75 % del peso máximo del ejercicio (son calentamientos). Las reps de la "bajada" (drop set) no cuentan.
 - La app sube al siguiente escalón que exista (Ajustes → Escalones). Mancuernas: 2, 4, 6, 6,5, 8, 9, 10, 11,5, 12, 14… Poleas Sevilla: pila de 10 lb (~4,5 kg) + placa de 2,3.
 - **Press inclinado (lun-1)**: 1ª serie pesada (T), 2ª = T si la 1ª hizo 8 o más (si no, T−2), 3ª y 4ª = T−2. La 1ª sube +2 al llegar a 10 limpias. 3 min de descanso. Calentar 14×10, 20×4, 24×2. Subo las mancuernas con las rodillas (me cuesta colocarlas; si puedo, me ayuda un compañero). Solo cuentan reps con técnica limpia.
@@ -82,7 +100,10 @@ Cambios del 17 nov (app nueva, hechos como entrenador; motivo en una línea):
 
 ## Gimnasios
 
-- Mis pesos en poleas y máquinas no son comparables entre gimnasios.
+- Mis pesos en poleas y máquinas no son comparables entre gimnasios. Mancuernas, barras y peso corporal sí (la app los compara entre gimnasios desde el 26 nov).
+- Desde el 19 nov entreno en el Basic-Fit de Luis Montoto (Sevilla): ahí sí hay máquina de fondos; en el otro Basic-Fit de Sevilla hago extensión en polea en su lugar. En la app: `montoto` (por defecto), `sevilla` ("el otro"), `otro`.
+- Sesiones apuntadas en la app nueva (todas en Luis Montoto): 19 nov (jueves), 23 nov (rutina del martes), 24 nov (rutina del jueves, con press militar extra: solo 2 series de laterales, con mancuerna = variante), 26 nov (rutina del lunes: press inclinado todo con 26 sin compañero, no cuenta para la progresión; aperturas → cruce de poleas = variante). Están en la versión de Claude (17 sesiones, 323 series).
+- Del 29 nov al 15 dic, 10 sesiones más en la versión de Claude (todas en Luis Montoto salvo el 4 dic, domingo en el gimnasio del pueblo: prensa de discos, femoral tumbado y tríceps unilateral, marcados como "hecho en su lugar"). Cinco copias repetidas por doble toque al guardar (30 nov, 1 dic ×2, 9 y 10 dic), borradas el 16 dic con su permiso (copia en `datos/copias-borradas-2026-12-16.json`). Desde el 16 dic cada sesión nueva tiene id fijo y el botón se bloquea mientras guarda.
 - 12 nov (jueves): Sevilla, seguro.
 - 29 oct (jueves): otro gimnasio (fondos 64, predicador 36, laterales 9).
 - 2 nov: otro gimnasio (nota: el pullover "seguro mal").

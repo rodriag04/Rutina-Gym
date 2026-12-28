@@ -3,8 +3,20 @@ import { avisos, resumenSesion, textoSeries } from './analisis';
 import { fechaCorta, fechaLarga, hoyISO, kg as fkg, sumarDias } from './formato';
 import { ordenarSesiones } from './progresion';
 import type { Ajustes, EntradaDiario, Medida, Sesion } from './tipos';
+import { capacidad } from './nube';
+import { esVariante, nombreSustituto } from './variantes';
 
-export function descargar(nombre: string, contenido: string, tipo: string) {
+export async function descargar(nombre: string, contenido: string, tipo: string) {
+  // Dentro de Claude, la página no puede descargar por su cuenta: lo pide a Claude.
+  const descargas = await capacidad<{ save(r: { filename: string; data: string }): Promise<unknown> }>('downloads');
+  if (descargas) {
+    try {
+      await descargas.save({ filename: nombre, data: contenido });
+    } catch {
+      /* el usuario dijo que no */
+    }
+    return;
+  }
   const blob = new Blob([contenido], { type: tipo });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -32,13 +44,14 @@ const csvCampo = (v: unknown) => {
 };
 
 export function seriesCSV(sesiones: Sesion[], gyms: Ajustes['gimnasios']) {
-  const filas = [['fecha', 'dia', 'gimnasio', 'ejercicio_id', 'ejercicio', 'serie', 'kg', 'reps', 'bajada_kg', 'bajada_reps', 'calentamiento', 'notas_sesion']];
+  const filas = [['fecha', 'dia', 'gimnasio', 'ejercicio_id', 'ejercicio', 'serie', 'kg', 'reps', 'bajada_kg', 'bajada_reps', 'calentamiento', 'notas_sesion', 'hecho_en_su_lugar']];
   for (const s of ordenarSesiones(sesiones)) {
     const gym = gyms.find((g) => g.id === s.gym)?.nombre ?? (s.gym ? s.gym : 'sin confirmar');
     for (const [id, series] of Object.entries(s.ex)) {
       series.forEach((x, i) =>
         filas.push([s.fecha, s.dia, gym, id, ejercicio(id)?.nombre ?? id, String(i + 1), String(x.kg).replace('.', ','), String(x.reps),
-          x.drop ? String(x.drop.kg).replace('.', ',') : '', x.drop ? String(x.drop.reps) : '', x.calentamiento ? 'si' : '', s.notas])
+          x.drop ? String(x.drop.kg).replace('.', ',') : '', x.drop ? String(x.drop.reps) : '', x.calentamiento ? 'si' : '', s.notas,
+          s.sustituto?.[id] ? nombreSustituto(id, s.sustituto[id]) : ''])
       );
     }
   }
@@ -52,10 +65,14 @@ export function textoSesion(s: Sesion, todas: Sesion[], gyms: Ajustes['gimnasios
   const r = resumenSesion(s, todas);
   const gym = gyms.find((g) => g.id === s.gym)?.nombre;
   const l: string[] = [`*${fechaLarga(s.fecha)} · ${d.titulo}*${gym ? ` · ${gym}` : ''}`];
-  for (const id of d.bloques.flat()) {
-    const ex = ejercicio(id)!;
+  for (const id of new Set([...d.bloques.flat(), ...Object.keys(s.ex)])) {
+    const ex = ejercicio(id);
+    if (!ex) continue;
     const series = s.ex[id];
-    l.push(series?.length ? `${et.get(id)}. ${ex.corto}: ${textoSeries(series)}` : `${et.get(id)}. ${ex.corto}: —`);
+    const sus = s.sustituto?.[id];
+    const nombre = sus ? `${esVariante(id, sus) ? ex.variante!.corto : sus} (en lugar de ${ex.corto})` : ex.corto;
+    const n = et.get(id) ?? '+';
+    l.push(series?.length ? `${n}. ${nombre}: ${textoSeries(series)}` : `${n}. ${nombre}: —`);
   }
   l.push(`Series: ${r.hechas}/${r.previstas}${s.duracionMin ? ` · ${s.duracionMin} min` : ''}`);
   if (r.records.length) l.push(`Récords: ${r.records.map((x) => `${x.ex.corto} ${fkg(x.serie.kg)}×${x.serie.reps}`).join(', ')}`);
@@ -114,9 +131,11 @@ export function informeClaude(d: {
   for (const s of recientes) {
     const gym = d.ajustes.gimnasios.find((g) => g.id === s.gym)?.nombre ?? 'gimnasio sin confirmar';
     l.push(`### ${fechaLarga(s.fecha)} · ${getDia(s.dia).nombre} · ${gym}${s.descarga ? ' · descarga' : ''}`);
-    for (const id of getDia(s.dia).bloques.flat()) {
-      const ex = ejercicio(id)!;
-      l.push(`- ${ex.nombre}: ${s.ex[id]?.length ? textoSeries(s.ex[id]) : 'sin hacer'}`);
+    for (const id of new Set([...getDia(s.dia).bloques.flat(), ...Object.keys(s.ex)])) {
+      const ex = ejercicio(id);
+      if (!ex) continue;
+      const sus = s.sustituto?.[id];
+      l.push(`- ${ex.nombre}${sus ? ` → hecho en su lugar: ${nombreSustituto(id, sus)}` : ''}: ${s.ex[id]?.length ? textoSeries(s.ex[id]) : 'sin hacer'}`);
     }
     if (s.sensacion?.energia) l.push(`- Energía: ${['', 'floja', 'normal', 'buena', 'muy buena'][s.sensacion.energia]}`);
     if (s.sensacion?.molestias?.length) l.push(`- Molestias: ${s.sensacion.molestias.join(', ')}`);

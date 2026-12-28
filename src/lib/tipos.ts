@@ -52,3 +52,23 @@ export interface Ajustes {
   escalones: Record<string, number[]>;
   ultimaCopia?: string;
 }
+
+/** Cambio de peso que pide la revisión para la próxima vez de un ejercicio. */
+export interface AjustePeso {
+  kg: number;
+  reps?: number[];
+  motivo: string;
+}
+
+/** Revisión del entrenador tras un día: un texto corto y, si hace falta, ajustes de peso. */
+export interface Revision {
+  /** Fecha de la sesión revisada. */
+  fecha: string;
+  sesion?: string;
+  texto: string;
+  ajustes?: Record<string, AjustePeso>;
+  /** app = al guardar; noche = revisión programada; chat = pedido en el chat. */
+  autor: 'app' | 'noche' | 'chat';
+  /** ISO: los ajustes valen hasta que el ejercicio se vuelve a hacer después de esta hora. */
+  creada: string;
+}

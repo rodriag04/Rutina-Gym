@@ -3,9 +3,10 @@ import { Hoja } from '../components/Hoja';
 import { IcoCompartir, IcoCopiar } from '../components/Iconos';
 import { PERFIL, dia as getDia } from '../data/rutina';
 import { resumenSesion } from '../lib/analisis';
-import { ajustes, guardarSesion, sesiones, setBorrador, type Borrador } from '../lib/estado';
+import { revisarAlGuardar } from '../lib/asistente';
+import { ajustes, guardarSesion, sesionDesde, sesiones, setBorrador, type Borrador } from '../lib/estado';
 import { compartir, copiar, textoSesion } from '../lib/exportar';
-import { kg as fkg, uid } from '../lib/formato';
+import { kg as fkg } from '../lib/formato';
 import { ir } from '../lib/ruta';
 import { mantenerPantalla } from '../lib/sonido';
 import type { Sesion } from '../lib/tipos';
@@ -13,53 +14,34 @@ import type { Sesion } from '../lib/tipos';
 const ENERGIA = ['Floja', 'Normal', 'Buena', 'Muy buena'];
 const MOLESTIAS = PERFIL.molestias;
 
-export function sesionDesde(b: Borrador): Sesion {
-  const ex: Sesion['ex'] = {};
-  for (const [id, l] of Object.entries(b.ex)) {
-    const ok = l.filter((x): x is NonNullable<typeof x> => !!x);
-    if (ok.length) ex[id] = ok;
-  }
-  const exNotas = Object.fromEntries(Object.entries(b.exNotas).filter(([, v]) => v.trim()));
-  const dur = Math.round((Date.now() - new Date(b.inicio).getTime()) / 60000);
-  return {
-    id: b.editando ?? `${b.fecha}-${b.dia}-${uid().slice(0, 4)}`,
-    fecha: b.fecha,
-    dia: b.dia,
-    gym: b.gym,
-    gymConfirmado: true,
-    notas: b.notas ?? '',
-    ex,
-    exNotas: Object.keys(exNotas).length ? exNotas : undefined,
-    sensacion: b.sensacion,
-    descarga: b.descarga || undefined,
-    guardado: new Date().toISOString(),
-    origen: 'app',
-    duracionMin: b.editando ? undefined : dur > 0 && dur < 240 ? dur : undefined
-  };
-}
 
 export function Terminar({ b, onCerrar, onGuardado }: { b: Borrador; onCerrar: () => void; onGuardado: () => void }) {
   const [guardada, setGuardada] = useState<Sesion | null>(null);
   const [copiado, setCopiado] = useState(false);
+  const [guardando, setGuardando] = useState(false);
   const previa = sesionDesde(b);
   const otras = sesiones.value.filter((s) => s.id !== b.editando);
   const r = resumenSesion(previa, otras);
   const upd = (p: Partial<Borrador>) => setBorrador({ ...b, ...p });
 
   async function guardar() {
-    const s = sesionDesde(b);
+    // Dentro de Claude guardar tarda (va por la red): un segundo toque no debe crear otra sesión.
+    if (guardando) return;
+    setGuardando(true);
+    const s = { ...sesionDesde(b), id: previa.id };
     if (b.editando) {
       const orig = sesiones.value.find((x) => x.id === b.editando);
       if (orig) {
         s.duracionMin = orig.duracionMin;
         s.origen = orig.origen;
-        if (orig.sustituto) s.sustituto = orig.sustituto;
       }
     }
     await guardarSesion(s);
     await setBorrador(null);
     mantenerPantalla(false);
     setGuardada(s);
+    // Dentro de Claude: el entrenador revisa el día y ajusta lo que el motor no sabe (sin esperar).
+    if (__CLAUDE__ && !b.editando) void revisarAlGuardar(s);
   }
 
   if (guardada) {
@@ -135,7 +117,7 @@ export function Terminar({ b, onCerrar, onGuardado }: { b: Borrador; onCerrar: (
         <textarea class="campo" rows={3} placeholder="Sensaciones, máquinas ocupadas, cambios…" value={b.notas ?? ''} onInput={(e) => upd({ notas: (e.target as HTMLTextAreaElement).value })} />
       </label>
 
-      <button class="btn btn-prim btn-ancho" onClick={guardar}>{b.editando ? 'Guardar cambios' : 'Guardar sesión'}</button>
+      <button class="btn btn-prim btn-ancho" onClick={guardar} disabled={guardando}>{guardando ? 'Guardando…' : b.editando ? 'Guardar cambios' : 'Guardar sesión'}</button>
       <button
         class="btn btn-texto-peligro btn-ancho"
         onClick={async () => {
